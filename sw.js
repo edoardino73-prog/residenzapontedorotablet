@@ -2,7 +2,8 @@
    Strategia (08/12/2026, per la velocità): i file dell'app (pagine, script, icone) si aprono subito dalla cache della
    VERSIONE corrente; la rete si usa solo la prima volta. I dati (Firebase, Google) non vengono mai messi in cache:
    arrivano sempre dal server.
-   IMPORTANTE: a ogni pubblicazione va cambiata VERSIONE (data e ora), altrimenti gli utenti continuano a vedere i file vecchi.
+   VERSIONE cambia a ogni pubblicazione: la aggiorna da sola l'automazione GitHub (.github/workflows/pubblica.yml).
+   Se si pubblica a mano, va cambiata a mano (data e ora), altrimenti gli utenti continuano a vedere i file vecchi.
    Con la VERSIONE nuova compare il pulsante «Nuova versione»; alla riapertura dell'app la cache vecchia viene cancellata. */
 const VERSIONE = 'pd-v' + '202612080300';
 const PROPRI = (u) => u.origin === self.location.origin;
