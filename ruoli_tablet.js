@@ -38,7 +38,7 @@
         /* coordinatori, infermieri e medici non sono profili limitati (anche se nella qualifica c'è «OSS», es. «Coordinatore OSS») */
         if (/coordinat|infermier|medic/.test(inc)) return null;
         if (inc.includes('cucina') || inc.includes('cuoc')) return 'cucina';
-        if (inc.includes('animatore') || inc.includes('educatore')) return 'animatore';
+        if (/animat|educat/.test(inc)) return 'animatore'; /* anche «Animatrice», «Educatrice» */
         if (/\boss\b|socio.?sanitari/.test(inc)) return 'oss';
         return null;
     }

@@ -5,7 +5,7 @@
    VERSIONE cambia a ogni pubblicazione: la aggiorna da sola l'automazione GitHub (.github/workflows/pubblica.yml).
    Se si pubblica a mano, va cambiata a mano (data e ora), altrimenti gli utenti continuano a vedere i file vecchi.
    Con la VERSIONE nuova compare il pulsante «Nuova versione»; alla riapertura dell'app la cache vecchia viene cancellata. */
-const VERSIONE = 'pd-v' + '202612080300';
+const VERSIONE = 'pd-v' + '202612082258';
 const PROPRI = (u) => u.origin === self.location.origin;
 self.addEventListener('install', e => { /* la nuova versione aspetta: si attiva dal pulsante «Nuova versione» o alla riapertura dell'app */ });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSIONE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
