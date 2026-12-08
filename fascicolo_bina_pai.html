@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Fascicolo B.I.N.A. & P.A.I. - Residenza Ponte D'Oro</title>
+    
+    <!-- Firebase v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="animazione_core.js"></script>
+    <script src="pin_ui.js"></script>
+    <script src="firme_core.js"></script>
+    <script src="ruoli_tablet.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            background-color: #f1f5f9; 
+            padding: 16px; 
+            color: #0f172a; 
+            font-size: 15px;
+        }
+
+        .container { max-width: 1300px; margin: 0 auto; background: white; padding: 20px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+        .tab-btn { flex: 1; min-height: 48px; font-weight: bold; font-size: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; cursor: pointer; background: #f8fafc; color: #475569; }
+        .tab-btn.active { background: #0f766e; color: white; border-color: #0f766e; }
+
+        .section-view { display: none; }
+        .section-view.active { display: block; }
+
+        .form-box { background: #f8fafc; padding: 18px; border-radius: 12px; margin-bottom: 20px; border-left: 5px solid #0f766e; border: 1px solid #e2e8f0; position: relative; }
+        .form-box.standby-edit { border-left-color: #f59e0b; background: #fffbeb; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 12.5px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+        
+        input, select, textarea { 
+            padding: 11px 13px; 
+            border: 1.5px solid #cbd5e1; 
+            border-radius: 8px; 
+            font-size: 15px; 
+            font-family: inherit; 
+            min-height: 46px; 
+            background: white; 
+        }
+
+        /* GRIGLIA BINA ADATTIVA */
+        .bina-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: #fff; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 15px; }
+        @media (orientation: portrait) {
+            .bina-grid { grid-template-columns: 1fr; }
+        }
+
+        .btn { 
+            padding: 0 16px; 
+            min-height: 46px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            color: white; 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 14px; 
+            text-decoration: none; 
+            touch-action: manipulation;
+            gap: 6px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background-color: #0284c7; }
+        .btn-success { background-color: #16a34a; }
+        .btn-warning { background-color: #f59e0b; }
+        .btn-danger { background-color: #dc2626; }
+        .btn-dark { background-color: #1e293b; }
+        .btn-auto { background: #0f766e; color: white; }
+        .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12px; }
+
+        /* BADGE STATO SCHEDA */
+        .badge-stato { padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
+        .stato-standby { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .stato-chiuso { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+
+        /* BANNERMODALITA MODIFICA STAND-BY */
+        .banner-edit-standby {
+            display: none;
+            background: #f59e0b;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 13.5px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* TASTO DISCRETO GEMINI AI */
+        .btn-ai-discreet {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            min-height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        .btn-ai-discreet:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f766e; }
+
+        /* FIRME ELETTRONICHE (carattere formale) */
+        .firma-testo { font-family: 'Times New Roman', Times, Georgia, serif; font-weight: bold; letter-spacing: .2px; color: #0f172a; }
+        button:disabled { pointer-events: none; }
+        select:disabled, textarea:disabled, input:disabled { background:#f1f5f9; color:#334155; cursor:not-allowed; }
+        input.firma-carina { 
+            font-family: 'Times New Roman', Times, Georgia, serif !important;
+            font-size: 13px !important;
+            letter-spacing: .1px;
+            text-align: center; 
+            background-color: #f8fafc; 
+            color: #0369a1;
+            font-weight: bold;
+        }
+        input.firma-carina.firmata {
+            background-color: #f0fdf4;
+            border-color: #16a34a;
+            color: #15803d;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background-color: #f8fafc; }
+
+        /* MODALE CAMBIO OPERATORE RAPIDO PER FIRMA */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 9999; align-items: center; justify-content: center; }
+        .modal-card { background: white; padding: 25px; border-radius: 12px; width: 92%; max-width: 420px; border-top: 6px solid #0f766e; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+
+        #stampa-overlay { display: none; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; padding: 0 !important; }
+            .container { display: none !important; }
+            #stampa-overlay { display: block !important; position: static; height: auto; overflow: visible; padding: 10mm; font-family: 'Times New Roman', serif; font-size: 11.5pt; }
+        }
+    </style>
+<link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+    <div id="stampa-overlay"></div>
+
+    <!-- MODALE CAMBIO OPERATORE RAPIDO (PER PERMETTERE A INF, OSS E MEDICO DI FIRMARE IN SEQUENZA) -->
+    <div id="modal-cambio-op" class="modal-overlay no-print">
+        <div class="modal-card">
+            <h3 style="margin-top:0; color:#0f766e;">🔑 Autenticazione Figura Professionale</h3>
+            <p style="font-size:13px; color:#64748b; margin-bottom:15px;">Per firmare a nome tuo (Infermiere, OSS o Medico) inserisci la tua email e il tuo PIN (o la password): la sessione di chi sta usando la postazione non viene toccata.</p>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label>Email *</label>
+                <input type="email" id="switch_op_email" autocomplete="off" placeholder="nome@esempio.it">
+            </div>
+            <div class="form-group" style="margin-bottom:18px;">
+                <label>PIN o password *</label>
+                <input type="password" id="switch_op_pin" autocomplete="off" inputmode="numeric" placeholder="PIN" onkeypress="if(event.key==='Enter') confermaCambioOperatore()">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="button" class="btn btn-dark" style="flex:1;" onclick="chiudiModalCambioOp()">Annulla</button>
+                <button type="button" class="btn btn-auto" style="flex:1;" onclick="confermaCambioOperatore()">✅ Attiva Profilo</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container no-print">
+        <div class="header-bar">
+            <div>
+                <h2 style="margin:0; font-size:20px; color:#0f766e;">📋 Fascicolo B.I.N.A. & P.A.I. (Validazione Multidisciplinare)</h2>
+                <small style="color:#64748b;">Le schede restano in <b>Stand-by</b> finché non sono firmate da tutte e 3 le figure professionali (Infermiere, OSS, Medico)</small>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 13px; color: #0f172a; background:#f1f5f9; padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;" id="topbar-user">Verifica operatore...</span>
+                <button type="button" class="btn btn-primary btn-sm" onclick="apriModalCambioOp()">🔄 Firma come altro operatore</button>
+                <a href="index.html" class="btn btn-dark btn-sm">🏛️ Reparto</a>
+            </div>
+        </div>
+
+        <div class="tabs no-print">
+            <button class="tab-btn active" id="btn-tab-bina" onclick="mostraTab('tab-bina', this)">📋 Valutazione B.I.N.A.</button>
+            <button class="tab-btn" id="btn-tab-pai" onclick="mostraTab('tab-pai', this)">📝 Piano Assistenziale (P.A.I.)</button>
+        </div>
+
+        <!-- ======================= TAB BINA ======================= -->
+        <div id="tab-bina" class="section-view active">
+            <div class="form-box" id="form-box-bina">
+                <input type="hidden" id="bina_edit_id" value="">
+
+                <div class="banner-edit-standby" id="banner-edit-bina">
+                    <span>⏳ MODALITÀ COMPLETAMENTO SCHEDA B.I.N.A. IN STAND-BY: Apponi la tua firma professionale e salva.</span>
+                    <button type="button" class="btn btn-dark btn-sm" onclick="resetFormBina()">❌ Annulla Modifica</button>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group"><label>Ospite *</label><select id="bina_ospite" onchange="filtraBinaPerOspite()"></select></div>
+                    <div class="form-group"><label>Data Valutazione *</label><input type="date" id="bina_data"></div>
+                    <div class="form-group"><label>Tipo Valutazione</label><select id="bina_tipo_cert"><option value="Prima certificazione">Prima valutazione</option><option value="Ulteriore certificazione">Rivalutazione</option></select></div>
+                </div>
+
+                <div class="bina-grid">
+                    <div class="form-group"><label>1. Medicazioni</label><select class="bina-calc" id="bina_q1" onchange="calcolaBina()"><option value="10">Non necessarie (10 pt)</option><option value="30">Per ulcerazioni cutanee (30 pt)</option><option value="60">Per catetere a permanenza (60 pt)</option><option value="100">Per ulcere da decubito (100 pt)</option></select></div>
+                    <div class="form-group"><label>2. Prestazioni Sanitarie</label><select class="bina-calc" id="bina_q2" onchange="calcolaBina()"><option value="10">Buona salute (10 pt)</option><option value="30">Non continuative (30 pt)</option><option value="70">Prestazioni periodiche (70 pt)</option><option value="100">Cure quotidiane, PEG, O2 (100 pt)</option></select></div>
+                    <div class="form-group"><label>3. Controllo Sfinterico</label><select class="bina-calc" id="bina_q3" onchange="calcolaBina()"><option value="10">Presente (10 pt)</option><option value="30">Episodica (30 pt)</option><option value="70">Incontinenza urinaria O fecale (70 pt)</option><option value="100">Incontinenza totale (100 pt)</option></select></div>
+                    <div class="form-group"><label>4. Disturbi Cognitivi</label><select class="bina-calc" id="bina_q4" onchange="calcolaBina()"><option value="10">Assenti (10 pt)</option><option value="50">Lievi (50 pt)</option><option value="80">Senza agitazione grave (80 pt)</option><option value="100">Disturbante, aggressivo (100 pt)</option></select></div>
+                    <div class="form-group"><label>5. Linguaggio</label><select class="bina-calc" id="bina_q5" onchange="calcolaBina()"><option value="10">Normale (10 pt)</option><option value="40">Menomato ma esprime pensiero (40 pt)</option><option value="70">Comprende solo ordini semplici (70 pt)</option><option value="100">Non comprende né si esprime (100 pt)</option></select></div>
+                    <div class="form-group"><label>6. Deficit Sensoriali</label><select class="bina-calc" id="bina_q6" onchange="calcolaBina()"><option value="10">Normale (10 pt)</option><option value="20">Correggibile con protesi/occhiali (20 pt)</option><option value="80">Grave non correggibile (80 pt)</option><option value="100">Cecità / Sordità totale (100 pt)</option></select></div>
+                    <div class="form-group"><label>7. Mobilità</label><select class="bina-calc" id="bina_q7" onchange="calcolaBina()"><option value="10">Cammina autonomamente (10 pt)</option><option value="30">Cammina con ausili (30 pt)</option><option value="80">Solo sedia a ruote o aiuto (80 pt)</option><option value="100">Totalmente allettato (100 pt)</option></select></div>
+                    <div class="form-group"><label>8. Vita Quotidiana</label><select class="bina-calc" id="bina_q8" onchange="calcolaBina()"><option value="10">Totalmente indipendente (10 pt)</option><option value="20">Aiuto saltuario (20 pt)</option><option value="70">Parzialmente dipendente (70 pt)</option><option value="100">Totalmente dipendente (100 pt)</option></select></div>
+                    <div class="form-group"><label>9. Fattori Abitativi</label><select class="bina-calc" id="bina_q9" onchange="calcolaBina()"><option value="10">Abitazione idonea (10 pt)</option><option value="20">Barriere parziali (20 pt)</option><option value="70">Fruibilità impedita (70 pt)</option><option value="100">Totale inadeguatezza (100 pt)</option></select></div>
+                    <div class="form-group"><label>10. Rete Familiare</label><select class="bina-calc" id="bina_q10" onchange="calcolaBina()"><option value="10">Presente ed affidabile (10 pt)</option><option value="30">Parziale (30 pt)</option><option value="60">Solo se interpellata (60 pt)</option><option value="100">Nessun supporto (100 pt)</option></select></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>1. Firma Infermiere Professionale *</label>
+                        <input type="text" id="bina_firma_inf" class="firma-carina" placeholder="In attesa di firma Infermiere..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('bina_firma_inf', 'INFERMIERE')">✍️ Firma come Infermiere</button>
+                    </div>
+                    <div class="form-group">
+                        <label>2. Firma Operatore OSS *</label>
+                        <input type="text" id="bina_firma_oss" class="firma-carina" placeholder="In attesa di firma OSS..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('bina_firma_oss', 'OSS')">✍️ Firma come OSS</button>
+                    </div>
+                    <div class="form-group">
+                        <label>3. Firma Medico / Direttore Sanitario *</label>
+                        <input type="text" id="bina_firma_med" class="firma-carina" placeholder="In attesa di firma Medico/Dir. Sanitario..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('bina_firma_med', 'MEDICO')">✍️ Firma come Medico / Dir. Sanitario</button>
+                    </div>
+                </div>
+
+                <div id="bina_score_display" style="background:#fff; padding:15px; border-radius:10px; border:2px solid #cbd5e1; margin:15px 0; text-align:center; font-weight:bold; font-size:18px;">
+                    PUNTEGGIO: 100 - <span style="color:#059669;">AUTOSUFFICIENTE</span>
+                </div>
+
+                <input type="hidden" id="bina_score_totale" value="100">
+                <input type="hidden" id="bina_esito" value="AUTOSUFFICIENTE">
+                <button class="btn btn-auto" id="btn-salva-bina" style="width:100%;" onclick="salvaBina()">💾 Salva Scheda B.I.N.A. (Stand-by se firme incomplete / Chiudi se tutte presenti)</button>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Ospite</th>
+                        <th>Punteggio / Esito</th>
+                        <th>Stato Scheda</th>
+                        <th>Firme D'Équipe</th>
+                        <th style="width:210px; text-align:center;">Azioni</th>
+                    </tr>
+                </thead>
+                <tbody id="tabella-bina"></tbody>
+            </table>
+        </div>
+
+        <!-- ======================= TAB PAI ======================= -->
+        <div id="tab-pai" class="section-view">
+            <div class="form-box" id="form-box-pai" style="border-left-color: #0f766e;">
+                <input type="hidden" id="pai_edit_id" value="">
+
+                <div class="banner-edit-standby" id="banner-edit-pai">
+                    <span>⏳ MODALITÀ COMPLETAMENTO SCHEDA P.A.I. IN STAND-BY: Apponi la tua firma professionale e salva.</span>
+                    <button type="button" class="btn btn-dark btn-sm" onclick="resetFormPai()">❌ Annulla Modifica</button>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group"><label>Ospite *</label><select id="pai_ospite" onchange="aggiornaPaiOspite()"></select></div>
+                    <div class="form-group"><label>Data P.A.I. *</label><input type="date" id="pai_data" onchange="aggiornaAnimPai()"></div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                    <div id="pai_bina_badge" style="background:#e0f2fe; padding:8px 12px; border-radius:8px; font-weight:bold; color:#0369a1; display:none; font-size:13px;"></div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" class="btn-ai-discreet no-print" onclick="eseguiSintesiGemini()" id="btn-gemini-ai">
+                            <span>✨</span> <span id="label-btn-ai">Genera Bozza PAI Intelligente</span>
+                        </button>
+                        <button type="button" class="btn-ai-discreet no-print" style="padding:6px 8px;" onclick="impostaChiaveGemini()" title="Configura chiave API Google Gemini">⚙️</button>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:14px;">
+                    <label>1. Obiettivi di Salute e Assistenziali *</label>
+                    <textarea id="pai_obiettivi" rows="3" placeholder="Obiettivi clinici, funzionali e assistenziali..."></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom:14px;">
+                    <label>2. Interventi Sanitari, Infermieristici e Tutelari (OSS) *</label>
+                    <textarea id="pai_interventi" rows="3" placeholder="Piani di cura, nursing infermieristico e assistenza di base OSS..."></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom:14px;">
+                    <label>3. Area Socio-Relazionale ed Educativa *</label>
+                    <div id="pai_anim_box" style="display:none; background:#fdf2f8; border:1px solid #f9a8d4; border-radius:8px; padding:10px 12px; margin:0 0 8px; font-size:13px; color:#831843;"></div>
+                    <textarea id="pai_sociale" rows="5" placeholder="Socializzazione, animazione e supporto relazionale..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>1. Firma Infermiere Professionale *</label>
+                        <input type="text" id="pai_firma_inf" class="firma-carina" placeholder="In attesa di firma Infermiere..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('pai_firma_inf', 'INFERMIERE')">✍️ Firma come Infermiere</button>
+                    </div>
+                    <div class="form-group">
+                        <label>2. Firma Operatore OSS *</label>
+                        <input type="text" id="pai_firma_oss" class="firma-carina" placeholder="In attesa di firma OSS..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('pai_firma_oss', 'OSS')">✍️ Firma come OSS</button>
+                    </div>
+                    <div class="form-group">
+                        <label>3. Firma Medico / Direttore Sanitario *</label>
+                        <input type="text" id="pai_firma_med" class="firma-carina" placeholder="In attesa di firma Medico/Dir. Sanitario..." readonly>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="apponiFirmaPerRuolo('pai_firma_med', 'MEDICO')">✍️ Firma come Medico / Dir. Sanitario</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-success" id="btn-salva-pai" style="width:100%; margin-top:14px;" onclick="salvaPai()">💾 Salva Scheda P.A.I. (Stand-by se firme incomplete / Chiudi se tutte presenti)</button>
+            </div>
+
+            <div id="lista-pai-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+            authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+            databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "residenza-ponte-d-oro",
+            storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+            messagingSenderId: "646708586773",
+            appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const fbDb = firebase.database();
+
+        let db = { ospiti: [], bina: [], pai: [], attivita: [], operatori: [] };
+        let operatoreCorrente = null;
+        let operatoreFirma = null; // collega verificato con le sue credenziali per firmare (valido finché la pagina resta aperta)
+
+        function forceArray(data) {
+            if (!data) return [];
+            return (Array.isArray(data) ? data : Object.values(data).filter(item => item !== null)).sort((a,b) => b.id - a.id);
+        }
+        function formattaData(iso) { 
+            if(!iso) return "-"; 
+            const p = iso.split('-'); 
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; 
+        }
+
+        /* --- VERIFICA SESSIONE E CAMBIO RAPIDO OPERATORE --- */
+        function verificaSessione() {
+            try {
+                const salvato = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op');
+                if (salvato) {
+                    operatoreCorrente = operatoreFirma || JSON.parse(salvato);
+                    document.getElementById('topbar-user').innerHTML = `👤 Loggato come: <b style="color:#0f766e;">${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}</b> — Qualifica: <b>${operatoreCorrente.incarico}</b>`;
+                } else {
+                    operatoreCorrente = null;
+                    document.getElementById('topbar-user').innerHTML = `⚠️ <b>Nessun operatore attivo</b>. Clicca su "Firma come altro operatore"`;
+                }
+            } catch(e) {}
+        }
+
+        function apriModalCambioOp() {
+            document.getElementById('switch_op_email').value = '';
+            document.getElementById('switch_op_pin').value = '';
+            document.getElementById('modal-cambio-op').style.display = 'flex';
+            setTimeout(() => document.getElementById('switch_op_email').focus(), 50);
+        }
+
+        function chiudiModalCambioOp() {
+            document.getElementById('modal-cambio-op').style.display = 'none';
+        }
+
+        async function confermaCambioOperatore() {
+            const email = document.getElementById('switch_op_email').value.trim();
+            const pwd = document.getElementById('switch_op_pin').value;
+            if (!email || !pwd) return alert("Inserisci email e PIN!");
+            let op;
+            try { op = await AuthCore.verificaCredenziali(email, pwd); }
+            catch (e) { document.getElementById('switch_op_pin').value = ''; return alert("⛔ " + AuthCore.messaggioErrore(e)); }
+            op._email = email;
+            operatoreFirma = op;
+            verificaSessione();
+            chiudiModalCambioOp();
+            try {
+                const logId = Date.now() + 2;
+                fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({
+                    id: logId, timestamp: new Date().toISOString(), operatore_id: op.id,
+                    operatore_nome: `${op.nome} ${op.cognome || ''} (${op.incarico})`, ospite_id: '-', ospite_nome: 'Struttura / Generale',
+                    tipo_operazione: 'ACCESSO', modulo: 'AUTENTICAZIONE', dettaglio: `Credenziali verificate per firma B.I.N.A./P.A.I. sulla postazione di ${((JSON.parse(localStorage.getItem('ponte_doro_logged_op') || '{}')).nome) || 'altro operatore'}`
+                });
+            } catch (e) {}
+            alert(`✅ Firma abilitata per: ${op.nome} ${op.cognome || ''}\nQualifica: ${op.incarico}\n\nOra puoi apporre la firma nel campo corrispondente alla tua figura professionale.\nPer tornare al profilo di chi ha aperto la sessione ricarica la pagina.`);
+        }
+
+        /* --- FIREBASE AUTH E CARICAMENTO --- */
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(user => {
+            if(user) {
+                verificaSessione();
+                DbNodi.on(fbDb, ['ospiti', 'operatori', 'attivita', 'bina', 'pai', 'parametri'], snap => {
+                    const d = snap.val() || {};
+                    db.ospiti = forceArray(d.ospiti);
+                    db.bina = forceArray(d.bina);
+                    db.pai = forceArray(d.pai);
+                    db.attivita = forceArray(d.attivita);
+                    db.operatori = forceArray(d.operatori);
+                    popolaSelettori();
+                    renderTabellaBina();
+                    renderPai();
+                });
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const oggi = new Date().toISOString().split('T')[0];
+            document.getElementById('bina_data').value = oggi;
+            document.getElementById('pai_data').value = oggi;
+            calcolaBina();
+        });
+
+        function mostraTab(id, btn) {
+            document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function popolaSelettori() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const selOspite = urlParams.get('id');
+
+            ['bina_ospite', 'pai_ospite'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                const valPrec = sel.value || selOspite;
+                sel.innerHTML = '<option value="">-- Seleziona Ospite --</option>';
+                db.ospiti.forEach(o => {
+                    sel.options.add(new Option(o.nome, o.id));
+                });
+                if(valPrec) sel.value = valPrec;
+            });
+        }
+
+        function calcolaBina() {
+            let somma = 0;
+            document.querySelectorAll('.bina-calc').forEach(s => somma += parseInt(s.value) || 0);
+            const esito = somma > 230 ? "NON AUTOSUFFICIENTE" : "AUTOSUFFICIENTE";
+            const colore = somma > 230 ? "#dc2626" : "#16a34a";
+            document.getElementById('bina_score_totale').value = somma;
+            document.getElementById('bina_esito').value = esito;
+            document.getElementById('bina_score_display').innerHTML = `PUNTEGGIO: ${somma} - <span style="color:${colore};">${esito}</span> (Soglia: 230 pt)`;
+        }
+
+        /* --- MOTORE DI FIRMA CON CONTROLLO RIGOROSO DELLA FIGURA PROFESSIONALE --- */
+        async function apponiFirmaPerRuolo(campoId, ruoloRichiesto) {
+            verificaSessione();
+            if (!operatoreCorrente) {
+                alert("⛔ Nessun operatore identificato! Autenticati prima con la tua email e password.");
+                apriModalCambioOp();
+                return;
+            }
+
+            const qualifica = (operatoreCorrente.incarico || "").toLowerCase();
+            let autorizzato = false;
+            let descrizioneRuoloAtteso = "";
+
+            if (ruoloRichiesto === 'INFERMIERE') {
+                descrizioneRuoloAtteso = "Infermiere Professionale";
+                autorizzato = qualifica.includes("infermiere");
+            } else if (ruoloRichiesto === 'OSS') {
+                descrizioneRuoloAtteso = "Operatore OSS";
+                autorizzato = qualifica.includes("oss");
+            } else if (ruoloRichiesto === 'MEDICO') {
+                descrizioneRuoloAtteso = "Direttore Sanitario / Medico / Coordinatore Sanitario";
+                autorizzato = qualifica.includes("medico") || qualifica.includes("direzione") || qualifica.includes("direttore") || qualifica.includes("coordinatore");
+            }
+
+            if (!autorizzato) {
+                return alert(`⛔ FIRMA BLOCCATA PER RUOLO NON CORRISPONDENTE!\n\nAttualmente sei loggato come: ${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''} (${operatoreCorrente.incarico}).\n\nQuesta casella può essere firmata ESCLUSIVAMENTE da un profilo con qualifica di "${descrizioneRuoloAtteso}".\n\nClicca in alto su "🔄 Firma come altro operatore" e fai accedere il professionista corretto con la sua email e password.`);
+            }
+
+            return FirmeCore.firma(campoId, operatoreCorrente, descrizioneRuoloAtteso);
+        }
+
+        /* --- LOGICA SALVATAGGIO BINA (STAND-BY vs CHIUSO) --- */
+        function salvaBina() {
+            const idOspite = document.getElementById('bina_ospite').value;
+            const dataVal = document.getElementById('bina_data').value;
+            if(!idOspite || !dataVal) return alert("Seleziona Ospite e Data!");
+
+            const _recB = db.bina.find(x => String(x.id) === String(document.getElementById('bina_edit_id').value)) || null;
+            const _F = FirmeCore.raccogli('bina', _recB);
+            const fInf = _F.firme.inf, fOss = _F.firme.oss, fMed = _F.firme.med;
+
+            const tutteFirmate = Boolean(fInf && fOss && fMed);
+            const statoScheda = tutteFirmate ? "CHIUSO" : "STAND_BY";
+
+            const editId = document.getElementById('bina_edit_id').value;
+            const idRecord = editId ? parseInt(editId) : Date.now();
+            const o = db.ospiti.find(x => String(x.id) === String(idOspite));
+
+            // Salva anche i singoli valori dei 10 item per poter riaprire la scheda in stand-by
+            const itemsVal = {};
+            for(let i=1; i<=10; i++) {
+                itemsVal[`q${i}`] = document.getElementById(`bina_q${i}`).value;
+            }
+
+            const record = {
+                id: idRecord,
+                ospite_id: idOspite,
+                ospite_nome: o ? o.nome : "Ospite",
+                data: dataVal,
+                tipo_cert: document.getElementById('bina_tipo_cert').value,
+                punteggio: parseInt(document.getElementById('bina_score_totale').value) || 100,
+                esito: document.getElementById('bina_esito').value,
+                items: itemsVal,
+                stato: statoScheda,
+                firme: _F.firme,
+                firme_meta: _F.meta,
+                firme_revocate: _F.revocate
+            };
+
+            fbDb.ref(`gestionale_db/bina/${record.id}`).set(record).then(() => {
+                // Registra nell'Audit Log
+                const logId = Date.now() + 1;
+                fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({
+                    id: logId,
+                    timestamp: new Date().toISOString(),
+                    operatore_id: operatoreCorrente ? operatoreCorrente.id : "EQP",
+                    operatore_nome: operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''} (${operatoreCorrente.incarico})` : "Equipe",
+                    ospite_id: String(idOspite),
+                    ospite_nome: o ? o.nome : "Ospite",
+                    tipo_operazione: editId ? "MODIFICA" : "INSERIMENTO",
+                    modulo: "SCHEDA B.I.N.A.",
+                    dettaglio: tutteFirmate ? `Scheda B.I.N.A. CHIUSA E VALIDATA con tutte le 3 firme` : `Scheda B.I.N.A. salvata in STAND-BY (in attesa di firme mancanti)`
+                });
+
+                if (tutteFirmate) {
+                    alert("🔒 SCHEDA B.I.N.A. CHIUSA E VALIDATA DEFINITIVAMENTE!\nTutte e tre le figure professionali (Infermiere, OSS, Medico) hanno apposto la propria firma.");
+                } else {
+                    let mancanti = [];
+                    if(!fInf) mancanti.push("Infermiere");
+                    if(!fOss) mancanti.push("OSS");
+                    if(!fMed) mancanti.push("Medico / Direttore Sanitario");
+                    alert(`⏳ SCHEDA B.I.N.A. SALVATA IN STAND-BY!\n\nLa scheda non può essere chiusa definitivamente perché mancano le firme di:\n👉 ${mancanti.join(", ")}\n\nPotrà essere riaperta dallo storico qui sotto dai professionisti mancanti per completare la validazione.`);
+                }
+                resetFormBina();
+            });
+        }
+
+        function caricaBinaStandby(id) {
+            const b = db.bina.find(x => String(x.id) === String(id));
+            if(!b) return;
+            if(b.stato === "CHIUSO" && b.firme?.inf && b.firme?.oss && b.firme?.med) {
+                return alert("🔒 Questa scheda B.I.N.A. è già stata firmata da tutta l'équipe ed è CHIUSA definitivamente.");
+            }
+
+            document.getElementById('bina_edit_id').value = b.id;
+            document.getElementById('bina_ospite').value = b.ospite_id;
+            document.getElementById('bina_data').value = b.data;
+            document.getElementById('bina_tipo_cert').value = b.tipo_cert || "Prima certificazione";
+
+            if(b.items) {
+                for(let i=1; i<=10; i++) {
+                    if(b.items[`q${i}`]) document.getElementById(`bina_q${i}`).value = b.items[`q${i}`];
+                }
+            }
+            calcolaBina();
+
+            const setCampoFirma = (idCampo, val) => {
+                const el = document.getElementById(idCampo);
+                el.value = val || "";
+                if(val) el.classList.add('firmata'); else el.classList.remove('firmata');
+            };
+            FirmeCore.carica('bina', (typeof nuovaVersione !== 'undefined' && nuovaVersione) ? null : b);
+
+            document.getElementById('form-box-bina').classList.add('standby-edit');
+            document.getElementById('banner-edit-bina').style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormBina() {
+            document.getElementById('bina_edit_id').value = "";
+            FirmeCore.carica('bina', null);
+            document.getElementById('form-box-bina').classList.remove('standby-edit');
+            document.getElementById('banner-edit-bina').style.display = 'none';
+        }
+
+        function filtraBinaPerOspite() { renderTabellaBina(); }
+
+        function renderTabellaBina() {
+            const tbody = document.getElementById('tabella-bina');
+            const ospId = document.getElementById('bina_ospite').value;
+            tbody.innerHTML = '';
+
+            if (!ospId) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b; font-style:italic;">👆 Seleziona un ospite dal menu a tendina per visualizzare il suo storico B.I.N.A.</td></tr>';
+                return;
+            }
+
+            const lista = db.bina.filter(b => String(b.ospite_id) === String(ospId));
+            if(lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:15px; color:#64748b;">Nessuna scheda B.I.N.A. registrata per questo ospite.</td></tr>';
+                return;
+            }
+
+            lista.forEach(b => {
+                const o = db.ospiti.find(x => String(x.id) === String(b.ospite_id));
+                const colore = b.esito === 'AUTOSUFFICIENTE' ? '#16a34a' : '#dc2626';
+                const isChiuso = Boolean(b.firme?.inf && b.firme?.oss && b.firme?.med);
+
+                const badgeStato = isChiuso 
+                    ? `<span class="badge-stato stato-chiuso">🔒 CHIUSO E VALIDATO</span>`
+                    : `<span class="badge-stato stato-standby">⏳ IN STAND-BY (Firme mancanti)</span>`;
+
+                const rigaInf = b.firme?.inf ? `<div style="font-size:11.5px; color:#15803d;">✅ <b>Inf:</b> ${b.firme.inf}</div>` : `<div style="font-size:11.5px; color:#dc2626;">❌ <b>Inf:</b> Mancante</div>`;
+                const rigaOss = b.firme?.oss ? `<div style="font-size:11.5px; color:#15803d;">✅ <b>OSS:</b> ${b.firme.oss}</div>` : `<div style="font-size:11.5px; color:#dc2626;">❌ <b>OSS:</b> Mancante</div>`;
+                const rigaMed = b.firme?.med ? `<div style="font-size:11.5px; color:#15803d;">✅ <b>Med:</b> ${b.firme.med}</div>` : `<div style="font-size:11.5px; color:#dc2626;">❌ <b>Med:</b> Mancante</div>`;
+
+                const btnCompleta = !isChiuso 
+                    ? `<button class="btn btn-primary btn-sm no-print" onclick="caricaBinaStandby(${b.id})">✍️ Firma / Completa</button>` 
+                    : '';
+
+                tbody.insertAdjacentHTML('beforeend', `<tr>
+                    <td><strong>${formattaData(b.data)}</strong></td>
+                    <td><strong>${o ? o.nome : b.ospite_nome}</strong></td>
+                    <td><strong>${b.punteggio} pt</strong><br><span style="color:${colore}; font-weight:bold; font-size:11px;">${b.esito}</span></td>
+                    <td>${badgeStato}</td>
+                    <td>${rigaInf}${rigaOss}${rigaMed}${FirmeCore.storicoRevoche(b)}</td>
+                    <td style="text-align:center; white-space:nowrap;">
+                        ${btnCompleta}
+                        <button class="btn btn-warning btn-sm no-print" onclick="stampaBina(${b.id})">🖨️ Stampa</button>
+                        ${FirmeCore.bottoneRevoca('bina', b)}
+                    </td>
+                </tr>`);
+            });
+        }
+
+        /* --- LOGICA SALVATAGGIO PAI (STAND-BY vs CHIUSO) --- */
+        function salvaPai() {
+            const ospId = document.getElementById('pai_ospite').value;
+            const dataP = document.getElementById('pai_data').value;
+            const ob = document.getElementById('pai_obiettivi').value.trim();
+            const it = document.getElementById('pai_interventi').value.trim();
+            const so = document.getElementById('pai_sociale').value.trim();
+
+            if(!ospId || !dataP) return alert("Seleziona l'Ospite e la Data del P.A.I.!");
+            if(!ob && !it && !so) return alert("Compila almeno i contenuti clinico-assistenziali del P.A.I.!");
+
+            const _recP = db.pai.find(x => String(x.id) === String(document.getElementById('pai_edit_id').value)) || null;
+            const _F = FirmeCore.raccogli('pai', _recP);
+            const fInf = _F.firme.inf, fOss = _F.firme.oss, fMed = _F.firme.med;
+
+            const tutteFirmate = Boolean(fInf && fOss && fMed);
+            const statoScheda = tutteFirmate ? "CHIUSO" : "STAND_BY";
+
+            const editId = document.getElementById('pai_edit_id').value;
+            const idRecord = editId ? parseInt(editId) : Date.now();
+            const o = db.ospiti.find(x => String(x.id) === String(ospId));
+
+            const record = {
+                id: idRecord,
+                ospite_id: ospId,
+                data: dataP,
+                obiettivi: ob,
+                interventi: it,
+                sociale: so,
+                animazione: FirmeCore.haFirme(_recP) ? (_recP.animazione || null) : _animSintesi ? { da: _animSintesi.da, a: _animSintesi.a, proposte: _animSintesi.proposte, partecipate: _animSintesi.partecipate, quota: _animSintesi.quota, minuti: _animSintesi.minuti, per_categoria: _animSintesi.perCategoria, livelli: _animSintesi.livelli, preferite: _animSintesi.preferite, ultima: _animSintesi.ultima || null } : null,
+                stato: statoScheda,
+                firme: _F.firme,
+                firme_meta: _F.meta,
+                firme_revocate: _F.revocate
+            };
+
+            fbDb.ref(`gestionale_db/pai/${record.id}`).set(record).then(() => {
+                const logId = Date.now() + 1;
+                fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({
+                    id: logId,
+                    timestamp: new Date().toISOString(),
+                    operatore_id: operatoreCorrente ? operatoreCorrente.id : "EQP",
+                    operatore_nome: operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''} (${operatoreCorrente.incarico})` : "Equipe",
+                    ospite_id: String(ospId),
+                    ospite_nome: o ? o.nome : "Ospite",
+                    tipo_operazione: editId ? "MODIFICA" : "INSERIMENTO",
+                    modulo: "SCHEDA P.A.I.",
+                    dettaglio: tutteFirmate ? `Scheda P.A.I. CHIUSA E VALIDATA con tutte le 3 firme` : `Scheda P.A.I. salvata in STAND-BY (in attesa di firme mancanti)`
+                });
+
+                if (tutteFirmate) {
+                    alert("🔒 SCHEDA P.A.I. CHIUSA E VALIDATA DEFINITIVAMENTE!\nTutte e tre le figure professionali (Infermiere, OSS, Medico) hanno apposto la propria firma.");
+                } else {
+                    let mancanti = [];
+                    if(!fInf) mancanti.push("Infermiere");
+                    if(!fOss) mancanti.push("OSS");
+                    if(!fMed) mancanti.push("Medico / Direttore Sanitario");
+                    alert(`⏳ SCHEDA P.A.I. SALVATA IN STAND-BY!\n\nLa scheda non può essere chiusa definitivamente perché mancano le firme di:\n👉 ${mancanti.join(", ")}\n\nRimane in Stand-by nello storico qui sotto: gli altri professionisti potranno cliccare su "✍️ Completa Firme Mancanti" per firmarla e chiuderla.`);
+                }
+                resetFormPai();
+            });
+        }
+
+        function caricaPaiStandby(id) {
+            const p = db.pai.find(x => String(x.id) === String(id));
+            if(!p) return;
+            if(p.stato === "CHIUSO" && p.firme?.inf && p.firme?.oss && p.firme?.med) {
+                return alert("🔒 Questo P.A.I. è già stato firmato da tutte e 3 le figure professionali ed è CHIUSO definitivamente.");
+            }
+
+            document.getElementById('pai_edit_id').value = p.id;
+            document.getElementById('pai_ospite').value = p.ospite_id;
+            document.getElementById('pai_data').value = p.data;
+            document.getElementById('pai_obiettivi').value = p.obiettivi || "";
+            document.getElementById('pai_interventi').value = p.interventi || "";
+            document.getElementById('pai_sociale').value = p.sociale || "";
+            setTimeout(() => aggiornaAnimPai(), 0);
+
+            const setCampoFirma = (idCampo, val) => {
+                const el = document.getElementById(idCampo);
+                el.value = val || "";
+                if(val) el.classList.add('firmata'); else el.classList.remove('firmata');
+            };
+            FirmeCore.carica('pai', (typeof nuovaVersione !== 'undefined' && nuovaVersione) ? null : p);
+
+            document.getElementById('form-box-pai').classList.add('standby-edit');
+            document.getElementById('banner-edit-pai').style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormPai() {
+            document.getElementById('pai_edit_id').value = "";
+            document.getElementById('pai_obiettivi').value = "";
+            document.getElementById('pai_interventi').value = "";
+            document.getElementById('pai_sociale').value = "";
+            FirmeCore.carica('pai', null);
+            document.getElementById('form-box-pai').classList.remove('standby-edit');
+            document.getElementById('banner-edit-pai').style.display = 'none';
+        }
+
+        /* ===== Animazione → P.A.I. (area socio-relazionale) =====
+           Le presenze registrate dal tablet (Animazione) entrano da sole nel P.A.I.: periodo dal P.A.I. precedente
+           (o ultimi 90 giorni) alla data di questo P.A.I. Se il campo è vuoto o contiene ancora il testo automatico,
+           viene aggiornato; se è stato scritto a mano, si propone con «Inserisci». */
+        let _animUltimoTesto = '', _animSintesi = null;
+        const AN_INIZIO = '— Dati dall\'animazione (automatici) —', AN_FINE = '— fine dati animazione —';
+        function periodoAnimPai(ospId, dataP) {
+            const prec = (db.pai.filter(x => String(x.ospite_id) === String(ospId) && !x.sostituita_da && x.data && x.data < dataP && String(x.id) !== String(document.getElementById('pai_edit_id').value)).sort((p, q) => String(q.data).localeCompare(String(p.data))))[0];
+            let da = prec ? prec.data : null;
+            const d90 = new Date(Date.parse(dataP) - 90 * 864e5).toISOString().slice(0, 10);
+            if (!da || da < d90) da = d90;
+            return { da, a: dataP };
+        }
+        function bloccoAnim(testo) { return AN_INIZIO + '\n' + testo + '\n' + AN_FINE; }
+        function aggiornaAnimPai(forza) {
+            const box = document.getElementById('pai_anim_box'); if (!box || !window.AnimazioneCore) return;
+            if (document.getElementById('pai_sociale').disabled) { box.style.display = 'none'; return; } // P.A.I. firmato: contenuto bloccato
+            const ospId = document.getElementById('pai_ospite').value, dataP = document.getElementById('pai_data').value;
+            const o = db.ospiti.find(x => String(x.id) === String(ospId));
+            if (!o || !dataP) { box.style.display = 'none'; _animSintesi = null; return; }
+            const per = periodoAnimPai(ospId, dataP);
+            const S = AnimazioneCore.sintesi(db.attivita, o, per.da, per.a); _animSintesi = S;
+            const cats = Object.entries(S.perCategoria).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(' · ');
+            box.innerHTML = `<b>🎨 Dall'animazione (tablet), ${formattaData(per.da)} – ${formattaData(per.a)}:</b> ${S.partecipate} attività su ${S.proposte} proposte${S.proposte ? ' (' + S.quota + '%)' : ''}${cats ? ' · ' + cats : ''}${S.ultima ? ' · ultima il ' + formattaData(S.ultima) : ''}
+                <button type="button" class="btn btn-sm no-print" style="margin-left:8px; background:#db2777; color:#fff; padding:4px 10px;" onclick="aggiornaAnimPai(true)">↧ Inserisci / aggiorna nel P.A.I.</button>`;
+            box.style.display = 'block';
+            const ta = document.getElementById('pai_sociale'), blocco = bloccoAnim(S.testo);
+            const re = new RegExp(AN_INIZIO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?' + AN_FINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const v = ta.value;
+            if (re.test(v)) ta.value = v.replace(re, blocco); // il blocco automatico resta sempre aggiornato
+            else if (!v.trim()) ta.value = blocco;
+            else if (forza) ta.value = blocco + '\n\n' + v;
+            _animUltimoTesto = blocco;
+        }
+
+        function aggiornaPaiOspite() {
+            const ospId = document.getElementById('pai_ospite').value;
+            const badge = document.getElementById('pai_bina_badge');
+            if(!ospId) { badge.style.display = 'none'; renderPai(); return; }
+            
+            const binaOsp = db.bina.filter(b => String(b.ospite_id) === String(ospId));
+            if(binaOsp.length > 0) {
+                badge.innerText = `📊 Ultima BINA: ${binaOsp[0].punteggio} pt (${binaOsp[0].esito})`;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.innerText = '⚠️ Nessuna Valutazione BINA in archivio';
+                badge.style.display = 'inline-block';
+            }
+            renderPai();
+            aggiornaAnimPai();
+        }
+
+        function renderPai() {
+            const cont = document.getElementById('lista-pai-container');
+            const ospId = document.getElementById('pai_ospite').value;
+            cont.innerHTML = '';
+
+            if (!ospId) {
+                cont.innerHTML = '<p style="color:#64748b; text-align:center; padding:30px; font-weight:bold; background:#fff; border-radius:8px;">👆 Seleziona un ospite dal menu a tendina per visualizzare, completare o stampare i suoi P.A.I.</p>';
+                return;
+            }
+
+            const lista = db.pai.filter(p => String(p.ospite_id) === String(ospId));
+            if(lista.length === 0) {
+                cont.innerHTML = '<p style="color:#64748b; text-align:center; background:#fff; padding:20px; border-radius:8px;">Nessun P.A.I. registrato per questo ospite.</p>';
+                return;
+            }
+
+            lista.forEach(p => {
+                const o = db.ospiti.find(x => String(x.id) === String(p.ospite_id));
+                const isChiuso = Boolean(p.firme?.inf && p.firme?.oss && p.firme?.med);
+
+                const badgeStato = isChiuso 
+                    ? `<span class="badge-stato stato-chiuso">🔒 P.A.I. CHIUSO E VALIDATO D'ÉQUIPE</span>`
+                    : `<span class="badge-stato stato-standby">⏳ P.A.I. IN STAND-BY (In attesa di tutte le 3 firme)</span>`;
+
+                const fInfHtml = p.firme?.inf ? `<div style="color:#15803d; font-weight:bold;">✅ Infermiere: <span class="firma-testo" style="font-size:14px;">${p.firme.inf}</span></div>` : `<div style="color:#dc2626; font-weight:bold;">❌ Infermiere: Firma mancante</div>`;
+                const fOssHtml = p.firme?.oss ? `<div style="color:#15803d; font-weight:bold;">✅ OSS: <span class="firma-testo" style="font-size:14px;">${p.firme.oss}</span></div>` : `<div style="color:#dc2626; font-weight:bold;">❌ OSS: Firma mancante</div>`;
+                const fMedHtml = p.firme?.med ? `<div style="color:#15803d; font-weight:bold;">✅ Medico / Dir. Sanitario: <span class="firma-testo" style="font-size:14px;">${p.firme.med}</span></div>` : `<div style="color:#dc2626; font-weight:bold;">❌ Medico / Dir. Sanitario: Firma mancante</div>`;
+
+                const btnCompleta = !isChiuso 
+                    ? `<button class="btn btn-primary btn-sm no-print" onclick="caricaPaiStandby(${p.id})">✍️ Riapri / Completa Firme Mancanti</button>`
+                    : '';
+
+                cont.insertAdjacentHTML('beforeend', `
+                    <div style="background:white; border-left:6px solid ${isChiuso ? '#16a34a' : '#f59e0b'}; border:1px solid #cbd5e1; padding:20px; border-radius:10px; margin-bottom:15px; box-shadow:0 2px 4px rgba(0,0,0,0.03);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:15px;">
+                            <div>
+                                <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:16px;">P.A.I. di ${o ? o.nome : 'Ospite'} <span style="color:#64748b; font-weight:normal;">(Data: ${formattaData(p.data)})</span></h4>
+                                ${badgeStato}
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                ${btnCompleta}
+                                <button class="btn btn-warning btn-sm no-print" onclick="stampaPai(${p.id})">🖨️ Stampa P.A.I.</button>
+                                ${FirmeCore.bottoneRevoca('pai', p)}
+                            </div>
+                        </div>
+                        
+                        <p style="margin:4px 0; white-space:pre-line; font-size:13.5px;"><strong style="color:#0369a1;">1. Obiettivi Salute:</strong><br>${p.obiettivi || '-'}</p>
+                        <p style="margin:12px 0 4px 0; white-space:pre-line; font-size:13.5px;"><strong style="color:#0369a1;">2. Interventi Sanitari e Assistenziali:</strong><br>${p.interventi || '-'}</p>
+                        <p style="margin:12px 0 15px 0; white-space:pre-line; font-size:13.5px;"><strong style="color:#0369a1;">3. Area Socio-Relazionale:</strong><br>${p.sociale || '-'}</p>
+                        
+                        <div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px dashed #cbd5e1; display:grid; gap:6px; font-size:13px;">
+                            <strong style="font-size:12px; color:#475569; text-transform:uppercase;">Stato Sottoscrizioni Obbligatorie d'Équipe:</strong>
+                            ${fInfHtml}
+                            ${fOssHtml}
+                            ${fMedHtml}
+                            ${FirmeCore.storicoRevoche(p)}
+                        </div>
+                    </div>`);
+            });
+        }
+
+        /* --- STAMPA FORMALE REFERTI CON INTESTAZIONE E STATO --- */
+        function stampaBina(id) {
+            const b = db.bina.find(x => String(x.id) === String(id));
+            if(!b) return;
+            const o = db.ospiti.find(x => String(x.id) === String(b.ospite_id));
+            const isChiuso = Boolean(b.firme?.inf && b.firme?.oss && b.firme?.med);
+            const overlay = document.getElementById('stampa-overlay');
+            
+            overlay.innerHTML = `
+                <div class="no-print" style="text-align:center; padding:15px; background:#f1f5f9; margin-bottom:20px; border-bottom:2px solid #cbd5e1;">
+                    <button class="btn btn-warning" onclick="window.print()">🖨️ Procedi con la Stampa</button>
+                    <button class="btn btn-dark" onclick="document.getElementById('stampa-overlay').style.display='none'">❌ Chiudi Anteprima</button>
+                </div>
+                <div style="max-width:800px; margin:0 auto; font-family:'Times New Roman', serif; line-height:1.6; color:#000;">
+                    <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:15px; margin-bottom:25px;">
+                        <h1 style="margin:0; font-size:21pt; text-transform:uppercase;">Residenza Servita per Anziani "Ponte D'Oro"</h1>
+                        <p style="margin:5px 0 0 0; font-size:11pt;">Via Sardegna 10, 05100 Terni (TR) • Scheda di valutazione interna</p>
+                    </div>
+                    
+                    <h2 style="text-align:center; text-decoration:underline; font-size:16pt; margin-bottom:5px;">SCHEDA DI VALUTAZIONE B.I.N.A.</h2>
+                    <p style="text-align:center; font-size:11pt; font-weight:bold; margin-top:0;">Stato Documento: ${isChiuso ? 'CHIUSO E VALIDATO DEFINITIVAMENTE' : 'BOZZA IN STAND-BY (FIRME INCOMPLETE)'}</p>
+                    
+                    <div style="background:#f8fafc; padding:18px; border:1px solid #000; margin:20px 0;">
+                        <p style="margin:5px 0;"><strong>Nome e Cognome Ospite:</strong> ${o ? o.nome : b.ospite_nome}</p>
+                        <p style="margin:5px 0;"><strong>Codice Fiscale:</strong> ${o?.cf || '-'}</p>
+                        <p style="margin:5px 0;"><strong>Data di Valutazione:</strong> ${formattaData(b.data)}</p>
+                        <p style="margin:5px 0;"><strong>Tipo Certificazione:</strong> ${b.tipo_cert || 'Valutazione Standard'}</p>
+                    </div>
+
+                    ${(() => {
+                        /* dettaglio dei 10 item: testo della risposta preso dal modulo (stesse voci della scheda) */
+                        const it = b.items || {}; if (!Object.keys(it).length) return '';
+                        const righe = [];
+                        for (let i = 1; i <= 10; i++) {
+                            const selEl = document.getElementById('bina_q' + i); const lab = selEl ? (selEl.closest('.form-group')?.querySelector('label')?.textContent || ('Item ' + i)) : ('Item ' + i);
+                            const opt = selEl ? Array.from(selEl.options).find(x => String(x.value) === String(it['q' + i])) : null;
+                            righe.push(`<tr><td style="border:1px solid #000;padding:4px 8px;">${lab}</td><td style="border:1px solid #000;padding:4px 8px;">${opt ? opt.textContent.replace(/\s*\(\d+ pt\)\s*$/, '') : '—'}</td><td style="border:1px solid #000;padding:4px 8px;text-align:center;font-weight:bold;">${it['q' + i] || '—'}</td></tr>`);
+                        }
+                        return `<table style="width:100%;border-collapse:collapse;font-size:10.5pt;margin:10px 0 0;"><thead><tr><th style="border:1px solid #000;padding:4px 8px;text-align:left;background:#f1f5f9;">Area valutata</th><th style="border:1px solid #000;padding:4px 8px;text-align:left;background:#f1f5f9;">Condizione rilevata</th><th style="border:1px solid #000;padding:4px 8px;background:#f1f5f9;width:60px;">Punti</th></tr></thead><tbody>${righe.join('')}</tbody></table>`;
+                    })()}
+                    <div style="text-align:center; margin:22px 0; border: 2px solid #000; padding:14px;">
+                        <h3 style="margin:0; font-size:17pt;">ESITO VALUTAZIONE: ${b.punteggio} PUNTI</h3>
+                        <h2 style="margin:8px 0 0 0; font-size:19pt;">${b.esito}</h2>
+                    </div>
+
+                    <div style="margin-top:25px; page-break-inside:avoid;">
+                        <h4 style="border-bottom:1px solid #000; padding-bottom:5px;">Firme e Validazioni Elettroniche d'Équipe</h4>
+                        <table style="width:100%; border:none; margin-top:15px;">
+                            <tr>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Infermiere Professionale</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${b.firme?.inf || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(b,'inf')}
+                                </td>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Operatore O.S.S.</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${b.firme?.oss || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(b,'oss')}
+                                </td>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Medico / Direttore Sanitario</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${b.firme?.med || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(b,'med')}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+            overlay.style.display = 'block';
+        }
+
+        function stampaPai(id) {
+            const p = db.pai.find(x => String(x.id) === String(id));
+            if(!p) return;
+            const o = db.ospiti.find(x => String(x.id) === String(p.ospite_id));
+            const isChiuso = Boolean(p.firme?.inf && p.firme?.oss && p.firme?.med);
+            const overlay = document.getElementById('stampa-overlay');
+            
+            overlay.innerHTML = `
+                <div class="no-print" style="text-align:center; padding:15px; background:#f1f5f9; margin-bottom:20px; border-bottom:2px solid #cbd5e1;">
+                    <button class="btn btn-warning" onclick="window.print()">🖨️ Procedi con la Stampa</button>
+                    <button class="btn btn-dark" onclick="document.getElementById('stampa-overlay').style.display='none'">❌ Chiudi Anteprima</button>
+                </div>
+                <div style="max-width:800px; margin:0 auto; font-family:'Times New Roman', serif; line-height:1.6; color:#000;">
+                    <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:16px;">
+                        <h1 style="margin:0; font-size:21pt; text-transform:uppercase;">Residenza Servita per Anziani "Ponte D'Oro"</h1>
+                        <p style="margin:5px 0 0 0; font-size:11pt;">Via Sardegna 10, 05100 Terni (TR)</p>
+                    </div>
+                    
+                    <h2 style="text-align:center; text-decoration:underline; font-size:16pt; margin-bottom:5px;">PIANO ASSISTENZIALE INDIVIDUALIZZATO (P.A.I.)</h2>
+                    <p style="text-align:center; font-size:11pt; font-weight:bold; margin-top:0;">Stato Documento: ${isChiuso ? 'CHIUSO E VALIDATO DEFINITIVAMENTE' : 'BOZZA IN STAND-BY (FIRME INCOMPLETE)'}</p>
+                    
+                    <div style="background:#f8fafc; padding:15px; border:1px solid #000; margin-bottom:20px;">
+                        <p style="margin:5px 0;"><strong>Nome e Cognome Ospite:</strong> ${o ? o.nome : 'Ospite'} (CF: ${o?.cf || '-'})</p>
+                        <p style="margin:5px 0;"><strong>Data del P.A.I.:</strong> ${formattaData(p.data)}</p>
+                    </div>
+
+                    <h4 style="margin-bottom:5px;">1. Obiettivi di Salute e Assistenziali</h4>
+                    <div style="padding:8px 10px; border:1px solid #000; margin-bottom:10px; min-height:44px; line-height:1.4; white-space:pre-line;">${p.obiettivi || '-'}</div>
+
+                    <h4 style="margin-bottom:5px;">2. Interventi Sanitari, Infermieristici e Tutelari</h4>
+                    <div style="padding:8px 10px; border:1px solid #000; margin-bottom:10px; min-height:44px; line-height:1.4; white-space:pre-line;">${p.interventi || '-'}</div>
+
+                    <h4 style="margin-bottom:5px;">3. Area Socio-Relazionale ed Educativa</h4>
+                    <div style="padding:8px 10px; border:1px solid #000; margin-bottom:${p.animazione ? '6px' : '16px'}; min-height:44px; line-height:1.4; white-space:pre-line;">${(p.sociale || '-').replace(/— Dati dall'animazione \(automatici\) —\n?/, '').replace(/\n?— fine dati animazione —/, '')}</div>
+                    ${p.animazione ? `<table style="width:100%; border-collapse:collapse; font-size:10pt; margin-bottom:14px;"><tr><th colspan="4" style="border:1px solid #000; padding:4px 8px; text-align:left; background:#f1f5f9;">Partecipazione alle attività di animazione dal ${formattaData(p.animazione.da)} al ${formattaData(p.animazione.a)} (dati registrati dal tablet)</th></tr>
+                        <tr><td style="border:1px solid #000; padding:4px 8px;">Attività partecipate: <b>${p.animazione.partecipate}</b> su ${p.animazione.proposte} (${p.animazione.quota}%)</td>
+                        <td style="border:1px solid #000; padding:4px 8px;">Ambiti: ${Object.entries(p.animazione.per_categoria || {}).map(([c, n]) => c + ' ' + n).join(', ') || '—'}</td>
+                        <td style="border:1px solid #000; padding:4px 8px;">Coinvolgimento: 😀 ${(p.animazione.livelli || {}).alto || 0} · 🙂 ${(p.animazione.livelli || {}).medio || 0} · 😐 ${(p.animazione.livelli || {}).basso || 0}</td>
+                        <td style="border:1px solid #000; padding:4px 8px;">Preferite: ${(p.animazione.preferite || []).join(', ') || '—'}</td></tr></table>` : ''}
+
+                    <div style="margin-top:22px; page-break-inside:avoid;">
+                        <h4 style="border-bottom:1px solid #000; padding-bottom:5px;">Sottoscrizioni Digitali Obbligatorie d'Équipe</h4>
+                        <table style="width:100%; border:none; margin-top:15px;">
+                            <tr>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Infermiere Professionale</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${p.firme?.inf || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(p,'inf')}
+                                </td>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Operatore O.S.S.</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${p.firme?.oss || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(p,'oss')}
+                                </td>
+                                <td style="width:33%; padding:10px; border:1px solid #000; text-align:center; vertical-align:top;">
+                                    <strong>Medico / Direttore Sanitario</strong><br><br>
+                                    <span style="font-family:'Times New Roman', Times, serif; font-size:11.5pt; font-weight:bold; letter-spacing:.2px;">${p.firme?.med || 'In attesa di firma (Stand-by)'}</span>${FirmeCore.notaPin(p,'med')}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+            overlay.style.display = 'block';
+        }
+
+        /* --- FUNZIONI GOOGLE GEMINI AI --- */
+        function impostaChiaveGemini() {
+            const chiaveAttuale = localStorage.getItem('gemini_api_key') || '';
+            const nuova = prompt("Inserisci la tua API Key di Google Gemini:", chiaveAttuale);
+            if (nuova !== null) {
+                localStorage.setItem('gemini_api_key', nuova.trim());
+                alert(nuova.trim() ? "✅ Chiave Gemini memorizzata!" : "ℹ️ Chiave rimossa.");
+            }
+        }
+
+        function estraiDatiIncrociatiOspite(ospId) {
+            const ospite = db.ospiti.find(o => String(o.id) === String(ospId));
+            if (!ospite) return null;
+
+            const binaOsp = db.bina.filter(b => String(b.ospite_id) === String(ospId));
+            const ultimaBina = binaOsp.length > 0 ? binaOsp[0] : null;
+            const punteggioBina = ultimaBina ? (parseInt(ultimaBina.punteggio) || 100) : 100;
+            const esitoBina = ultimaBina ? ultimaBina.esito : "AUTOSUFFICIENTE";
+
+            const nomeOspiteLower = (ospite.nome || '').toLowerCase();
+            const attivitaPartecipate = db.attivita.filter(a => {
+                if (!a.partecipanti || !Array.isArray(a.partecipanti)) return false;
+                return a.partecipanti.some(p => p && (p.toLowerCase().includes(nomeOspiteLower) || nomeOspiteLower.includes(p.toLowerCase())));
+            });
+
+            const categorieFreq = {};
+            attivitaPartecipate.forEach(a => {
+                const cat = a.categoria || 'Generale';
+                categorieFreq[cat] = (categorieFreq[cat] || 0) + 1;
+            });
+
+            return {
+                nome: ospite.nome,
+                punteggioBina: punteggioBina,
+                esitoBina: esitoBina,
+                nonAutosufficiente: punteggioBina > 230,
+                totaleAttivita: attivitaPartecipate.length,
+                categorieFrequentate: categorieFreq
+            };
+        }
+
+        async function eseguiSintesiGemini() {
+            const ospId = document.getElementById('pai_ospite').value;
+            if (!ospId) return alert("Seleziona prima un ospite!");
+            const dati = estraiDatiIncrociatiOspite(ospId);
+            if (!dati) return;
+
+            const btn = document.getElementById('btn-gemini-ai');
+            const lbl = document.getElementById('label-btn-ai');
+            const testoOriginale = lbl.innerText;
+            lbl.innerText = "Elaborazione...";
+            btn.style.opacity = "0.6";
+
+            const apiKey = localStorage.getItem('gemini_api_key');
+            if (!apiKey) {
+                setTimeout(() => {
+                    applicaSintesiLocaleAvanzata(dati);
+                    lbl.innerText = testoOriginale;
+                    btn.style.opacity = "1";
+                }, 300);
+                return;
+            }
+
+            // Privacy: verso Google viene inviato SOLO punteggio ed esito, mai il nome; serve conferma esplicita.
+            if (!confirm("La bozza verrà generata dal servizio esterno Google Gemini.\nVerranno inviati solo punteggio ed esito della valutazione, SENZA nome né dati identificativi.\n\nProseguire? (Annulla = bozza generata localmente)")) {
+                applicaSintesiLocaleAvanzata(dati);
+                lbl.innerText = testoOriginale;
+                btn.style.opacity = "1";
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [{ text: `Redigi JSON PAI con chiavi obiettivi, interventi, sociale per un ospite (dati anonimizzati) con BINA ${dati.punteggioBina} (${dati.esitoBina}).` }] }],
+                        generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+                    })
+                });
+                const data = await response.json();
+                const parsed = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim());
+                if (parsed.obiettivi) document.getElementById('pai_obiettivi').value = parsed.obiettivi;
+                if (parsed.interventi) document.getElementById('pai_interventi').value = parsed.interventi;
+                if (parsed.sociale) document.getElementById('pai_sociale').value = parsed.sociale;
+                alert("ℹ️ Bozza generata automaticamente: va verificata e personalizzata dall'équipe prima della firma.");
+            } catch (err) {
+                applicaSintesiLocaleAvanzata(dati);
+            } finally {
+                lbl.innerText = testoOriginale;
+                btn.style.opacity = "1";
+            }
+        }
+
+        function applicaSintesiLocaleAvanzata(dati) {
+            if (dati.nonAutosufficiente) {
+                document.getElementById('pai_obiettivi').value = `• Mantenimento delle residue autonomie funzionali.\n• Prevenzione lesioni cutanee e controllo stabilità emodinamica.`;
+                document.getElementById('pai_interventi').value = `• Cure igieniche quotidiane, cambi posturali regolari.\n• Somministrazione terapia prescritta e rilevazione parametri.`;
+            } else {
+                document.getElementById('pai_obiettivi').value = `• Conservazione delle capacità motorie e dell'autonomia nelle ADL.`;
+                document.getElementById('pai_interventi').value = `• Supervisione OSS e distribuzione terapia agli orari stabiliti.`;
+            }
+            document.getElementById('pai_sociale').value = '';
+            aggiornaAnimPai(true);
+        }
+    </script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

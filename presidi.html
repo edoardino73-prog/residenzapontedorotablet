@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Piano presidi - Residenza Ponte D'Oro</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <script src="presidi_core.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
+        .pagina { max-width: 1300px; margin: 0 auto; padding: 16px; }
+        .testata { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        h2 { margin: 0; color: #0f172a; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+        .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+        label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+        input, select, textarea { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-family: inherit; min-height: 42px; }
+        .btn { border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; font-size: 14px; min-height: 42px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-sm { padding: 5px 9px; font-size: 12.5px; min-height: 32px; }
+        .b-scuro { background: #0f172a; color: #fff; } .b-ok { background: #0e7490; color: #fff; } .b-chiaro { background: #fff; border: 1px solid #cbd5e1; color: #1e293b; } .b-no { background: #fee2e2; color: #991b1b; }
+        .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+        .kpi > div { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #f8fafc; cursor: pointer; }
+        .kpi b { font-size: 26px; display: block; } .kpi span { font-size: 12.5px; color: #475569; }
+        .kpi > div.on { outline: 2px solid #0e7490; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border-bottom: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: middle; }
+        th { background: #ecfeff; color: #155e75; font-size: 11.5px; text-transform: uppercase; }
+        tr.osp td { background: #f1f5f9; font-weight: 800; color: #0f172a; border-top: 2px solid #cbd5e1; }
+        tr.chiuso td { color: #94a3b8; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+        .p-rosso { background: #fee2e2; color: #991b1b; } .p-arancio { background: #ffedd5; color: #9a3412; } .p-verde { background: #dcfce7; color: #166534; } .p-grigio { background: #f1f5f9; color: #475569; }
+        .hint { font-size: 12.5px; color: #64748b; margin-top: 6px; }
+        #modale { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+        #modale .box { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; }
+        .gr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .gr .tutta { grid-column: 1 / -1; }
+        .gr input, .gr select, .gr textarea { width: 100%; }
+        #printArea { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { display: block !important; font-family: Arial, sans-serif; color: #000; }
+            #printArea table { font-size: 9.5pt; } #printArea th, #printArea td { border: 1px solid #000; padding: 4px 5px; color: #000; background: none; text-transform: none; }
+            #printArea h1 { font-size: 14pt; margin: 0; } #printArea .sub { font-size: 9pt; margin: 2px 0 8px; }
+            #printArea .foglio { page-break-after: always; } #printArea .foglio:last-child { page-break-after: auto; }
+        }
+    </style>
+    <link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+<div class="pagina">
+    <div class="testata">
+        <div><h2>🩲 Piano presidi</h2><div class="hint" style="margin:2px 0 0">Pannoloni, traverse, stick glicemia, lancette, cateteri… per ospite, con scadenza del piano e scorte.</div></div>
+        <div class="bar"><a href="index.html" class="btn b-scuro" id="bTorna" onclick="if (window.parent !== window) { try { window.parent.goHome(); return false; } catch (e) {} }">🏠 Torna alla Home</a></div>
+    </div>
+
+    <div class="card">
+        <div class="kpi" id="kpi"></div>
+    </div>
+
+    <div class="card">
+        <div class="bar">
+            <div><label>Ospite</label><select id="fOsp"><option value="">Tutti gli ospiti presenti</option></select></div>
+            <div><label>Tipo</label><select id="fTipo"><option value="">Tutti</option></select></div>
+            <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:0 0 10px;"><input type="checkbox" id="fChiusi" style="min-height:0"> mostra piani chiusi</label>
+            <span style="flex:1"></span>
+            <button class="btn b-chiaro" id="bFabbisogno">🖨️ Fabbisogno del mese</button>
+            <button class="btn b-chiaro" id="bStampa">🖨️ Piano per ospite</button>
+            <button class="btn b-ok" id="bNuovo">➕ Nuovo presidio</button>
+        </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto;"><table id="tab"></table>
+        <div class="hint">La scorta è una stima: parte dalla giacenza contata e toglie il consumo previsto di ogni giorno. Quando ricevi una fornitura o conti i pezzi, usa «📦 Scorta». Il piano rientra negli alert della dashboard quando mancano meno giorni del preavviso alla scadenza o la scorta basta per 7 giorni o meno.</div>
+    </div>
+</div>
+
+<div id="modale"><div class="box" id="modBox"></div></div>
+<div id="printArea"></div>
+
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+(function () {
+    'use strict';
+    const PC = window.PresidiCore, db = firebase.database();
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fD = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || ''); };
+    const op = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null') || {}; } catch (e) { return {}; } };
+    const nomeOp = o => ((o.nome || '') + ' ' + (o.cognome || '')).trim();
+    const PERIODI = { giorno: 'al giorno', settimana: 'a settimana', mese: 'al mese' };
+    /* modificano medico, infermiere, coordinatore e Amministrazione; gli altri consultano */
+    const puo = () => { const r = String(op().incarico || '').toLowerCase(); return Boolean((window.AuthCore && AuthCore.eAdmin && AuthCore.eAdmin()) || /medic|infermier|coordinat|direzion|amministra|propriet|titolare/.test(r)); };
+    let ospiti = [], presidi = [], filtroStato = '';
+
+    PC.TIPI.forEach(t => $('fTipo').insertAdjacentHTML('beforeend', `<option value="${t.k}">${t.i} ${E(t.t)}</option>`));
+    ['fOsp', 'fTipo', 'fChiusi'].forEach(id => $(id).addEventListener('change', disegna));
+    const parametri = new URLSearchParams(location.search);
+
+    function audit(tipo, det, p) {
+        const o = op(), id = Date.now() + Math.floor(Math.random() * 1000);
+        db.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: o.id || '-', operatore_nome: nomeOp(o) + ' [' + (o.incarico || '-') + ']', ospite_id: p ? String(p.ospite_id) : '-', ospite_nome: p ? p.ospite_nome : '-', tipo_operazione: tipo, modulo: 'PRESIDI', dettaglio: String(det).slice(0, 900) }).catch(() => { });
+    }
+    const presenti = () => ospiti.filter(o => o && o.nome && o.fine_servizio !== true && !o.data_dimissione).sort((a, b) => a.nome.localeCompare(b.nome));
+
+    function badgeScad(s, p) {
+        if (!p.scadenza) return '<span class="pill p-grigio">senza scadenza</span>';
+        if (s.scadenza === 'scaduto') return `<span class="pill p-rosso">scaduto da ${-s.giorniScadenza} gg</span>`;
+        if (s.scadenza === 'in_scadenza') return `<span class="pill p-arancio">scade ${s.giorniScadenza === 0 ? 'oggi' : 'tra ' + s.giorniScadenza + ' gg'}</span>`;
+        return `<span class="pill p-verde">valido</span>`;
+    }
+    function badgeScorta(s, p) {
+        if (s.scorta === null) return '<span class="pill p-grigio">non contata</span>';
+        const cl = s.scorta === 'ok' ? 'p-verde' : s.scorta === 'bassa' ? 'p-arancio' : 'p-rosso';
+        return `<span class="pill ${cl}">~${s.pezziStimati} pz · ${s.giorniScorta} gg</span><div class="hint" style="margin:2px 0 0">contati ${E(p.giacenza)} il ${fD(p.giacenza_il)}</div>`;
+    }
+
+    function disegna() {
+        const P = presenti(), idsP = new Set(P.map(o => String(o.id)));
+        const sel = $('fOsp').value;
+        $('fOsp').innerHTML = '<option value="">Tutti gli ospiti presenti</option>' + P.map(o => `<option value="${E(o.id)}" ${String(o.id) === sel ? 'selected' : ''}>${E(o.nome)}</option>`).join('');
+        const attivi = presidi.filter(p => p.attivo !== false && idsP.has(String(p.ospite_id)));
+        const st = attivi.map(p => PC.stato(p));
+        const n = { tot: attivi.length, scaduti: st.filter(s => s.scadenza === 'scaduto').length, inScad: st.filter(s => s.scadenza === 'in_scadenza').length, scorta: st.filter(s => s.scorta === 'bassa' || s.scorta === 'finita').length };
+        $('kpi').innerHTML = [['', n.tot, 'piani attivi', '#0f172a'], ['scaduti', n.scaduti, 'piani scaduti', '#b91c1c'], ['in_scadenza', n.inScad, 'in scadenza', '#c2410c'], ['scorta', n.scorta, 'scorta bassa o finita', '#c2410c']]
+            .map(([k, v, t, c]) => `<div data-k="${k}" class="${filtroStato === k ? 'on' : ''}"><b style="color:${c}">${v}</b><span>${t}</span></div>`).join('');
+        const fo = $('fOsp').value, ft = $('fTipo').value, chiusi = $('fChiusi').checked, can = puo();
+        $('bNuovo').style.display = can ? '' : 'none';
+        const L = presidi.filter(p => idsP.has(String(p.ospite_id)) && (chiusi || p.attivo !== false) && (!fo || String(p.ospite_id) === fo) && (!ft || p.tipo === ft)).filter(p => {
+            if (!filtroStato) return true; const s = PC.stato(p);
+            return filtroStato === 'scaduti' ? s.scadenza === 'scaduto' : filtroStato === 'in_scadenza' ? s.scadenza === 'in_scadenza' : (s.scorta === 'bassa' || s.scorta === 'finita');
+        });
+        let righe = '';
+        P.filter(o => L.some(p => String(p.ospite_id) === String(o.id))).forEach(o => {
+            righe += `<tr class="osp"><td colspan="8">👤 ${E(o.nome)}</td></tr>`;
+            L.filter(p => String(p.ospite_id) === String(o.id)).sort((a, b) => PC.tipoDi(a.tipo).t.localeCompare(PC.tipoDi(b.tipo).t)).forEach(p => {
+                const s = PC.stato(p), T = PC.tipoDi(p.tipo), idq = E(p.id);
+                righe += `<tr class="${p.attivo === false ? 'chiuso' : ''}"><td>${T.i} <b>${E(T.t)}</b>${p.dettaglio ? `<div class="hint" style="margin:0">${E(p.dettaglio)}</div>` : ''}</td>
+                    <td><b>${E(p.quantita)}</b> ${E(PERIODI[p.periodo] || '')}</td><td>${E(p.fornito_da || '')}${p.autorizzazione ? `<div class="hint" style="margin:0">n. ${E(p.autorizzazione)}</div>` : ''}</td>
+                    <td>${p.inizio ? fD(p.inizio) : ''} → ${p.scadenza ? fD(p.scadenza) : '—'}</td><td>${p.attivo === false ? '<span class="pill p-grigio">chiuso</span>' : badgeScad(s, p)}</td><td>${p.attivo === false ? '' : badgeScorta(s, p)}</td>
+                    <td>${E(p.note || '')}</td>
+                    <td style="white-space:nowrap">${can && p.attivo !== false ? `<button class="btn btn-sm b-chiaro" data-sc="${idq}">📦 Scorta</button> <button class="btn btn-sm b-chiaro" data-mod="${idq}">✏️</button> <button class="btn btn-sm b-chiaro" data-rin="${idq}" title="Rinnova il piano">🔁</button> <button class="btn btn-sm b-no" data-chiudi="${idq}" title="Chiudi il piano">✖</button>` : ''}</td></tr>`;
+            });
+        });
+        $('tab').innerHTML = '<thead><tr><th>Presidio</th><th>Quantità</th><th>Fornito da</th><th>Validità</th><th>Piano</th><th>Scorta</th><th>Note</th><th></th></tr></thead><tbody>' + (righe || '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:18px;">Nessun presidio. Premi «➕ Nuovo presidio».</td></tr>') + '</tbody>';
+    }
+    $('kpi').onclick = e => { const d = e.target.closest('[data-k]'); if (!d) return; filtroStato = filtroStato === d.dataset.k ? '' : d.dataset.k; disegna(); };
+
+    /* ---------- modale ---------- */
+    function modale(html, ok) {
+        $('modBox').innerHTML = html + '<div id="mErr" style="color:#b91c1c;font-size:13px;margin-top:8px;"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn b-chiaro" id="mNo">Chiudi</button><button class="btn b-ok" id="mSi">Salva</button></div>';
+        $('modale').style.display = 'flex'; $('mNo').onclick = () => $('modale').style.display = 'none';
+        $('mSi').onclick = async () => { $('mSi').disabled = true; try { const m = await ok(); if (m) { $('mErr').textContent = m; return; } $('modale').style.display = 'none'; } catch (e) { $('mErr').textContent = 'Salvataggio non riuscito: ' + (e.message || e); } finally { const b = $('mSi'); if (b) b.disabled = false; } };
+    }
+    function form(p, rinnovo) {
+        p = p || {}; const nuovo = !p.id || rinnovo;
+        const oggi = PC.oggiIso();
+        const inizio = rinnovo ? (p.scadenza && p.scadenza >= oggi ? p.scadenza : oggi) : (p.inizio || oggi);
+        modale(`<h3 style="margin:0">${rinnovo ? '🔁 Rinnova il piano' : p.id ? '✏️ Modifica presidio' : '➕ Nuovo presidio'}</h3>
+            <div class="gr">
+                <div class="tutta"><label>Ospite *</label><select id="mOsp" ${p.id ? 'disabled' : ''}>${presenti().map(o => `<option value="${E(o.id)}" ${String(o.id) === String(p.ospite_id || $('fOsp').value) ? 'selected' : ''}>${E(o.nome)}</option>`).join('')}</select></div>
+                <div><label>Tipo *</label><select id="mTipo">${PC.TIPI.map(t => `<option value="${t.k}" ${t.k === p.tipo ? 'selected' : ''}>${t.i} ${E(t.t)}</option>`).join('')}</select></div>
+                <div><label>Modello / taglia</label><input id="mDett" value="${E(p.dettaglio || '')}" placeholder="es. Tena Slip Plus, taglia M"></div>
+                <div><label>Quantità *</label><input id="mQ" type="number" min="0" step="0.5" value="${E(p.quantita || '')}"></div>
+                <div><label>Ogni</label><select id="mPer">${Object.entries(PERIODI).map(([k, t]) => `<option value="${k}" ${k === (p.periodo || 'giorno') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+                <div><label>Fornito da</label><select id="mForn">${['ASL', 'Famiglia', 'Struttura'].map(f => `<option ${f === (p.fornito_da || 'ASL') ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+                <div><label>N. autorizzazione / piano</label><input id="mAut" value="${E(rinnovo ? '' : (p.autorizzazione || ''))}"></div>
+                <div><label>Valido dal</label><input id="mIni" type="date" value="${E(inizio)}"></div>
+                <div><label>Scade il</label><input id="mScad" type="date" value="${E(rinnovo ? '' : (p.scadenza || ''))}"></div>
+                <div><label>Avvisa quanti giorni prima</label><input id="mPre" type="number" min="1" max="120" value="${E(p.preavviso || 30)}"></div>
+                <div><label>Pezzi in giacenza (contati oggi)</label><input id="mGiac" type="number" min="0" value="${E(rinnovo ? '' : (p.giacenza_il === oggi ? p.giacenza : ''))}" placeholder="facoltativo"></div>
+                <div class="tutta"><label>Note</label><input id="mNote" value="${E(p.note || '')}"></div>
+            </div>
+            <div class="hint">Il documento del piano (foto o PDF) si archivia nell'Anagrafica dell'ospite, tipo «Piano presidi».</div>`, async () => {
+            const ospId = $('mOsp').value, o = ospiti.find(x => String(x.id) === String(ospId));
+            const q = parseFloat($('mQ').value), ini = $('mIni').value, sc = $('mScad').value;
+            if (!o) return 'Scegli l\'ospite.'; if (!(q > 0)) return 'Indica la quantità.';
+            if (sc && ini && sc < ini) return 'La scadenza è prima dell\'inizio.';
+            const me = op(), adesso = new Date().toISOString(), giac = $('mGiac').value;
+            const rec = Object.assign({}, nuovo ? {} : p, {
+                ospite_id: String(o.id), ospite_nome: o.nome, tipo: $('mTipo').value, dettaglio: $('mDett').value.trim() || null, quantita: q, periodo: $('mPer').value,
+                fornito_da: $('mForn').value, autorizzazione: $('mAut').value.trim() || null, inizio: ini || null, scadenza: sc || null, preavviso: parseInt($('mPre').value, 10) || 30,
+                note: $('mNote').value.trim() || null, attivo: true, aggiornato_da: nomeOp(me), aggiornato_il: adesso
+            });
+            if (giac !== '') { rec.giacenza = parseFloat(giac); rec.giacenza_il = PC.oggiIso(); }
+            else if (rinnovo && p.giacenza !== undefined) { rec.giacenza = p.giacenza; rec.giacenza_il = p.giacenza_il; }
+            if (nuovo) { rec.id = String(Date.now()); rec.creato_da = nomeOp(me); rec.creato_il = adesso; if (rinnovo) rec.rinnovo_di = p.id; }
+            await db.ref('gestionale_db/presidi/' + rec.id).set(rec);
+            if (rinnovo) await db.ref('gestionale_db/presidi/' + p.id).update({ attivo: false, chiuso_il: adesso, chiuso_da: nomeOp(me), motivo_chiusura: 'Rinnovato' });
+            audit(nuovo ? 'INSERIMENTO' : 'MODIFICA', `${rinnovo ? 'Rinnovo' : nuovo ? 'Nuovo' : 'Modifica'} piano presidi: ${PC.tipoDi(rec.tipo).t} ${rec.quantita} ${PERIODI[rec.periodo]}${rec.scadenza ? ', scade ' + fD(rec.scadenza) : ''}`, rec);
+        });
+    }
+    $('bNuovo').onclick = () => form(null);
+    $('tab').onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const p = presidi.find(x => String(x.id) === (b.dataset.mod || b.dataset.rin || b.dataset.sc || b.dataset.chiudi)); if (!p) return;
+        if (b.dataset.mod) return form(p);
+        if (b.dataset.rin) return form(p, true);
+        if (b.dataset.sc) {
+            const s = PC.stato(p);
+            return modale(`<h3 style="margin:0">📦 Scorta — ${E(p.ospite_nome)}</h3><div class="hint">${E(PC.tipoDi(p.tipo).t)}${p.dettaglio ? ' · ' + E(p.dettaglio) : ''}. Stima attuale: ${s.pezziStimati == null ? 'non contata' : '~' + s.pezziStimati + ' pezzi'}.</div>
+                <div class="gr"><div><label>Pezzi contati adesso</label><input id="mConta" type="number" min="0" placeholder="es. 84"></div><div><label>…oppure pezzi arrivati con la fornitura</label><input id="mArr" type="number" min="0" placeholder="si sommano alla stima"></div></div>`, async () => {
+                const c = $('mConta').value, a = $('mArr').value;
+                if (c === '' && a === '') return 'Scrivi i pezzi contati oppure quelli arrivati.';
+                const tot = c !== '' ? parseFloat(c) : (s.pezziStimati || 0) + parseFloat(a);
+                await db.ref('gestionale_db/presidi/' + p.id).update({ giacenza: tot, giacenza_il: PC.oggiIso(), aggiornato_da: nomeOp(op()), aggiornato_il: new Date().toISOString() });
+                audit('MODIFICA', `Scorta ${PC.tipoDi(p.tipo).t}: ${c !== '' ? 'contati ' + c : 'arrivati ' + a} pezzi → ${tot}`, p);
+            });
+        }
+        if (b.dataset.chiudi) {
+            return modale(`<h3 style="margin:0">Chiudi il piano</h3><div class="hint">${E(p.ospite_nome)} — ${E(PC.tipoDi(p.tipo).t)}. Il piano resta nello storico («mostra piani chiusi»).</div><div class="gr"><div class="tutta"><label>Motivo *</label><input id="mMot" placeholder="es. non più necessario, sostituito"></div></div>`, async () => {
+                const m = $('mMot').value.trim(); if (!m) return 'Scrivi il motivo.';
+                await db.ref('gestionale_db/presidi/' + p.id).update({ attivo: false, chiuso_il: new Date().toISOString(), chiuso_da: nomeOp(op()), motivo_chiusura: m });
+                audit('MODIFICA', `Chiuso piano presidi ${PC.tipoDi(p.tipo).t}: ${m}`, p);
+            });
+        }
+    };
+
+    /* ---------- stampe ---------- */
+    function stampa(html) { $('printArea').innerHTML = html; const pul = () => { $('printArea').innerHTML = ''; window.removeEventListener('afterprint', pul); }; window.addEventListener('afterprint', pul); setTimeout(() => window.print(), 100); }
+    const testata = (t, s) => `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px;"><div><h1>${t}</h1><div class="sub">${s}</div></div><div style="font-size:9pt;text-align:right;"><b>Residenza Ponte D'Oro</b><br>Stampato il ${new Date().toLocaleDateString('it-IT')} da ${E(nomeOp(op()))}</div></div>`;
+    $('bStampa').onclick = () => {
+        const fo = $('fOsp').value, P = presenti().filter(o => !fo || String(o.id) === fo);
+        const fogli = P.map(o => { const L = presidi.filter(p => p.attivo !== false && String(p.ospite_id) === String(o.id)); if (!L.length) return '';
+            return `<div class="foglio">${testata('Piano presidi', 'Ospite: <b>' + E(o.nome) + '</b>')}<table><thead><tr><th>Presidio</th><th>Modello / taglia</th><th>Quantità</th><th>Fornito da</th><th>N. autorizzazione</th><th>Validità</th><th>Note</th></tr></thead><tbody>${L.map(p => `<tr><td>${E(PC.tipoDi(p.tipo).t)}</td><td>${E(p.dettaglio || '')}</td><td>${E(p.quantita)} ${E(PERIODI[p.periodo] || '')}</td><td>${E(p.fornito_da || '')}</td><td>${E(p.autorizzazione || '')}</td><td>${fD(p.inizio)} → ${p.scadenza ? fD(p.scadenza) : '—'}</td><td>${E(p.note || '')}</td></tr>`).join('')}</tbody></table><p style="font-size:9pt;margin-top:16px;">Firma infermiere ____________________ &nbsp;&nbsp; Firma medico ____________________</p></div>`; }).filter(Boolean);
+        if (!fogli.length) return alert('Nessun piano attivo da stampare.');
+        stampa(fogli.join(''));
+    };
+    $('bFabbisogno').onclick = () => {
+        const idsP = new Set(presenti().map(o => String(o.id))), tot = {};
+        presidi.filter(p => p.attivo !== false && idsP.has(String(p.ospite_id))).forEach(p => {
+            const k = p.tipo + '|' + (p.dettaglio || '') + '|' + (p.fornito_da || ''), mese = Math.ceil(PC.consumoGiorno(p) * 30);
+            const r = tot[k] || (tot[k] = { tipo: p.tipo, dettaglio: p.dettaglio, forn: p.fornito_da, pezzi: 0, ospiti: [], scorta: 0, contata: false });
+            r.pezzi += mese; r.ospiti.push(p.ospite_nome); const s = PC.stato(p); if (s.pezziStimati != null) { r.scorta += s.pezziStimati; r.contata = true; }
+        });
+        const R = Object.values(tot).sort((a, b) => PC.tipoDi(a.tipo).t.localeCompare(PC.tipoDi(b.tipo).t));
+        if (!R.length) return alert('Nessun piano attivo.');
+        stampa(testata('Fabbisogno presidi — prossimi 30 giorni', 'Somma dei piani attivi degli ospiti presenti') + `<table><thead><tr><th>Presidio</th><th>Modello / taglia</th><th>Fornito da</th><th>Pezzi per 30 gg</th><th>Scorta stimata</th><th>Da ordinare</th><th>Ospiti</th></tr></thead><tbody>${R.map(r => `<tr><td>${E(PC.tipoDi(r.tipo).t)}</td><td>${E(r.dettaglio || '')}</td><td>${E(r.forn || '')}</td><td><b>${r.pezzi}</b></td><td>${r.contata ? r.scorta : '—'}</td><td><b>${r.contata ? Math.max(0, r.pezzi - r.scorta) : r.pezzi}</b></td><td style="font-size:8pt">${E(r.ospiti.join(', '))}</td></tr>`).join('')}</tbody></table>`);
+    };
+
+    /* ---------- dati ---------- */
+    firebase.auth().onAuthStateChanged(u => {
+        if (!u || u.isAnonymous) return;
+        db.ref('gestionale_db/ospiti').on('value', s => { ospiti = PC.elenco(s.val()); if (parametri.get('ospite') && !$('fOsp').dataset.fatto) { $('fOsp').dataset.fatto = 1; disegna(); $('fOsp').value = parametri.get('ospite'); } disegna(); });
+        db.ref('gestionale_db/presidi').on('value', s => { presidi = PC.elenco(s.val()); disegna(); }, e => alert('Presidi non leggibili: ' + (e.message || e) + '\n(Sono state pubblicate le nuove regole del database?)'));
+    });
+})();
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

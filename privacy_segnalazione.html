@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy - Segnala incidente - Residenza Ponte D'Oro</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f1f5f9; color: #1e293b; padding: 14px; }
+        .wrap { max-width: 820px; margin: 0 auto; }
+        .card { background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); margin-bottom: 14px; }
+        h2 { margin: 0 0 4px; font-size: 20px; color: #0f766e; } h3 { margin: 0 0 8px; font-size: 16px; }
+        label { display: block; font-weight: 700; font-size: 13px; margin: 10px 0 4px; color: #475569; }
+        input, textarea, select { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 15px; }
+        textarea { min-height: 90px; }
+        .btn { background: #dc2626; color: #fff; border: 0; border-radius: 10px; padding: 14px 18px; font-size: 16px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; }
+        .btn:disabled { opacity: .5; }
+        .alert { background: #fef2f2; border-left: 5px solid #dc2626; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin: 10px 0; }
+        .ok { background: #dcfce7; border-left: 5px solid #16a34a; padding: 12px 14px; border-radius: 6px; font-size: 15px; margin: 10px 0; display: none; }
+        ol.regole { padding-left: 20px; margin: 6px 0; font-size: 14px; line-height: 1.55; }
+        .riga { border-bottom: 1px solid #e2e8f0; padding: 8px 0; font-size: 13px; }
+        .chip { background: #fef3c7; color: #92400e; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+    </style>
+    <link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+<div class="wrap">
+    <div class="card">
+        <h2>🛡️ Privacy – Segnala un incidente</h2>
+        <div class="alert"><b>Segnala subito, anche solo un dubbio.</b> Esempi: foto o notizie inviate a una persona sbagliata, tablet o cartella smarrita, accesso di una persona non autorizzata, password condivisa. Il Titolare ha solo <b>72 ore</b> per valutare e, se serve, avvisare il Garante. Segnalare non comporta sanzioni.</div>
+
+        <div class="ok" id="esito">✅ Segnalazione inviata alla Direzione. Se è urgente avvisa anche a voce il referente privacy.</div>
+
+        <label for="f-quando">Quando te ne sei accorto</label>
+        <input type="datetime-local" id="f-quando">
+        <label for="f-desc">Cosa è successo *</label>
+        <textarea id="f-desc" placeholder="Descrivi in poche righe cosa è successo, senza scrivere dati sanitari inutili"></textarea>
+        <label for="f-luogo">Dove / quale dispositivo o canale</label>
+        <input type="text" id="f-luogo" placeholder="Es. tablet reparto, WhatsApp, cartella cartacea, email">
+        <label for="f-dati">Che dati sono coinvolti</label>
+        <input type="text" id="f-dati" placeholder="Es. foto ospite, terapia, documento d'identità, password">
+        <label for="f-n">Quante persone coinvolte (anche a stima)</label>
+        <input type="number" id="f-n" min="0" inputmode="numeric">
+        <label for="f-az">Cosa hai già fatto per limitare il danno</label>
+        <textarea id="f-az" placeholder="Es. ho cancellato il messaggio, ho avvisato la persona, ho cambiato la password"></textarea>
+        <button class="btn" id="btn-invia" onclick="invia()">🚨 Invia segnalazione</button>
+    </div>
+
+    <div class="card">
+        <h3>Le regole d'oro della privacy</h3>
+        <ol class="regole">
+            <li>Entra solo con la <b>tua</b> email e password; non condividerle mai.</li>
+            <li>Guarda solo le schede degli ospiti di cui ti occupi.</li>
+            <li>Niente <b>WhatsApp, social, SMS o email personali</b> per notizie e foto degli ospiti.</li>
+            <li>Foto solo con il dispositivo della Residenza e solo con il consenso dell'ospite o del suo rappresentante.</li>
+            <li>Notizie sanitarie solo all'ospite, al rappresentante legale e ai familiari delegati.</li>
+            <li>Non lasciare tablet o cartelle incustoditi; esci dal gestionale se ti allontani.</li>
+            <li>Alle richieste dei familiari sui dati rispondi: «lo giro al referente privacy».</li>
+            <li>Un errore o uno smarrimento? Segnalalo qui, subito.</li>
+        </ol>
+    </div>
+
+    <div class="card">
+        <h3>Le mie ultime segnalazioni</h3>
+        <div id="mie"><small style="color:#64748b;">Caricamento...</small></div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbDb = firebase.database();
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function operatoreSessione() { try { const raw = localStorage.getItem('ponte_doro_logged_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+    function adesso() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+    document.getElementById('f-quando').value = adesso();
+
+    function invia() {
+        const desc = document.getElementById('f-desc').value.trim();
+        if (!desc) return alert('Scrivi cosa è successo.');
+        const quando = document.getElementById('f-quando').value;
+        const op = operatoreSessione();
+        const id = Date.now() + Math.floor(Math.random() * 1000);
+        const rec = {
+            id: id, stato: 'aperta', creato_il: new Date().toISOString(), segnalata_il: new Date().toISOString(),
+            conosciuta_il: quando ? new Date(quando).toISOString() : new Date().toISOString(),
+            segnalata_da: op ? `${op.nome} ${op.cognome || ''}`.trim() : 'n/d', segnalata_da_id: op ? op.id : null,
+            descrizione: desc, luogo: document.getElementById('f-luogo').value.trim(), dati: document.getElementById('f-dati').value.trim(),
+            interessati_n: document.getElementById('f-n').value.trim(), azioni_immediate: document.getElementById('f-az').value.trim(),
+            origine: 'tablet'
+        };
+        const btn = document.getElementById('btn-invia'); btn.disabled = true;
+        fbDb.ref('gestionale_db/privacy/violazioni/' + id).set(rec).then(() => {
+            const lid = id + 1;
+            fbDb.ref('gestionale_db/audit_logs/' + lid).set({
+                id: lid, timestamp: new Date().toISOString(), operatore_id: op ? op.id : 'NON_ID',
+                operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : 'Sistema',
+                ospite_id: '-', ospite_nome: 'Generale / Struttura', tipo_operazione: 'INSERIMENTO', modulo: 'PRIVACY',
+                dettaglio: 'Segnalazione incidente privacy da tablet: ' + desc.slice(0, 120)
+            }).catch(() => {});
+            document.getElementById('esito').style.display = 'block';
+            ['f-desc', 'f-luogo', 'f-dati', 'f-n', 'f-az'].forEach(i => document.getElementById(i).value = '');
+            document.getElementById('f-quando').value = adesso();
+            btn.disabled = false; window.scrollTo(0, 0);
+        }).catch(e => {
+            btn.disabled = false;
+            const m = String((e && e.message) || e);
+            alert(/PERMISSION_DENIED/i.test(m) ? 'Segnalazione non salvata: le regole del database vanno aggiornate dalla Direzione (nodo "privacy"). Avvisa subito a voce il referente privacy.' : 'Errore: ' + m);
+        });
+    }
+
+    AuthCore.proteggi();
+    firebase.auth().onAuthStateChanged(user => {
+        if (!user || user.isAnonymous) return;
+        fbDb.ref('gestionale_db/privacy/violazioni').on('value', snap => {
+            const v = snap.val() || {}; const op = operatoreSessione();
+            const mie = Object.keys(v).map(k => v[k]).filter(x => x && op && String(x.segnalata_da_id) === String(op.id)).sort((a, b) => String(b.creato_il).localeCompare(String(a.creato_il))).slice(0, 5);
+            document.getElementById('mie').innerHTML = mie.length ? mie.map(x => `<div class="riga"><b>${new Date(x.creato_il).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</b> · <span class="chip">${esc((x.stato || 'aperta').replace('_', ' '))}</span><br>${esc(x.descrizione || '')}</div>`).join('') : '<small style="color:#64748b;">Nessuna segnalazione.</small>';
+        }, () => { document.getElementById('mie').innerHTML = '<small style="color:#64748b;">Elenco non disponibile.</small>'; });
+    });
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Fascicoli anagrafici registrati - Residenza Ponte D'Oro</title>
+    
+    <!-- Firebase v8 -->
+    <script src="documenti_ospite.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            background-color: #f1f5f9; 
+            color: #0f172a; 
+            padding: 16px;
+            font-size: 15px;
+        }
+
+        .page-container { max-width: 1300px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+
+        /* BARRA RICHIAMO RAPIDO OSPITE ESISTENTE */
+        .quick-select-bar {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .quick-select-bar label {
+            font-weight: 700;
+            color: #166534;
+            font-size: 13.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .quick-select-bar select {
+            flex: 1;
+            min-width: 260px;
+            border-color: #86efac;
+            font-weight: 600;
+            color: #14532d;
+        }
+
+        .form-box { background: #f8fafc; padding: 18px; border-radius: 12px; border: 1.5px solid #e2e8f0; margin-bottom: 20px; }
+        .form-section-title { width: 100%; font-size: 13px; color: #0284c7; border-bottom: 1px dashed #cbd5e1; margin-top: 18px; margin-bottom: 12px; padding-bottom: 4px; text-transform: uppercase; font-weight: bold; }
+        
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        
+        /* TOUCH CONTROLS TABLET (MIN 46px) */
+        input, select, textarea { 
+            padding: 11px 13px; 
+            border: 1.5px solid #cbd5e1; 
+            border-radius: 8px; 
+            font-size: 15px; 
+            font-family: inherit; 
+            min-height: 46px;
+            background: white;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #0284c7; }
+
+        .req-alloggiati-rosa {
+            border: 2px solid #f43f5e !important;
+            background-color: #fff1f2 !important;
+        }
+
+        .alert-rosa-box { background: #ffe4e6; border: 1px solid #fecdd3; border-radius: 8px; padding: 12px; font-size: 13px; color: #9f1239; margin-bottom: 15px; }
+
+        .privacy-box { background: #fff; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; }
+        .privacy-item { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed #f1f5f9; display: flex; gap: 12px; align-items: flex-start; }
+        .privacy-item input[type="checkbox"] { transform: scale(1.4); margin-top: 4px; accent-color: #0284c7; }
+        .privacy-item-text { font-size: 13px; color: #334155; line-height: 1.4; }
+
+        .btn { 
+            padding: 0 16px; 
+            min-height: 46px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            color: white; 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 14px; 
+            text-decoration: none; 
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background-color: #0284c7; }
+        .btn-success { background-color: #16a34a; }
+        .btn-warning { background-color: #f59e0b; }
+        .btn-dark { background-color: #1e293b; }
+        .btn-sm { min-height: 38px; padding: 0 12px; font-size: 12px; }
+
+        /* MINIATURE INTERATTIVE APRIBILI E STAMPABILI */
+        .thumb-doc-card {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            min-height: 46px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .thumb-doc-card:hover {
+            border-color: #0284c7;
+            background: #f0f9ff;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        .thumb-img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid #cbd5e1; }
+        .thumb-icon-pdf { width: 38px; height: 38px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #dc2626; font-weight: bold; font-size: 11px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+        th { background-color: #f8fafc; }
+
+        /* MODALI TOUCH */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center; padding: 15px; }
+        .modal-content { background: white; padding: 20px; border-radius: 14px; width: 100%; max-width: 650px; max-height: 92vh; overflow-y: auto; }
+        #canvas-firma { border: 2px dashed #94a3b8; border-radius: 8px; background: #f8fafc; touch-action: none; display: block; margin: 10px auto; width: 100%; max-width: 550px; height: 200px; }
+
+        #foglio-stampa-container { display: none; }
+        @media print {
+            .no-print { display: none !important; }
+            @page { size: A4 landscape; margin: 10mm; }
+            body { background: white !important; padding: 0 !important; margin: 0 !important; }
+            .page-container { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+            .page-container .btn, .page-container button, .barra-elenco, .header-bar > div:last-child { display: none !important; }
+            .solo-stampa { display: block !important; }
+            table thead th:last-child, #tabella-ospiti-corpo td:last-child { display: none !important; }
+            table { width: 100% !important; border-collapse: collapse !important; font-size: 9.5pt !important; }
+            th, td { border: 1px solid #000 !important; padding: 4px 6px !important; color: #000 !important; }
+            tr { page-break-inside: avoid; } thead { display: table-header-group; }
+            #foglio-stampa-container { display: block !important; padding: 15mm; font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; }
+        }
+    </style>
+<link rel="stylesheet" href="tablet_adatta.css">
+    <style>.solo-stampa{display:none}.barra-elenco{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.barra-elenco input{flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px}</style>
+</head>
+<body>
+    <div id="modal-anteprima-doc" class="modal-overlay no-print">
+        <div class="modal-content" style="max-width: 900px; height: 90vh; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 id="doc-viewer-titolo" style="margin:0; font-size:16px;">Visualizzatore Documento / Foto</h3>
+                <button type="button" class="btn btn-dark btn-sm" onclick="chiudiAnteprimaDoc()">❌ Chiudi</button>
+            </div>
+            <div id="doc-viewer-frame-container" style="flex:1; background:#f1f5f9; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center;"></div>
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-warning" onclick="stampaDocumentoCorrente()">🖨️ Stampa Immagine / File</button>
+                <button type="button" class="btn btn-primary" id="btn-apri-file-esterno">💾 Scarica / Apri a Schermo Intero</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-container">
+        <div class="header-bar">
+            <div>
+                <h2>📂 Fascicoli Anagrafici Registrati (In Struttura)</h2>
+                <small style="color: #64748b;" id="conteggio">Caricamento…</small>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-warning" onclick="document.getElementById('dataStampaElenco').textContent=new Date().toLocaleDateString('it-IT'); window.print()">🖨️ Stampa elenco</button>
+                <a href="anagrafica_ospiti.html" class="btn btn-success">➕ Nuova scheda ospite</a>
+                <a href="index.html" class="btn btn-dark">🏠 Home</a>
+            </div>
+        </div>
+        <div class="solo-stampa" style="font-family:Arial,sans-serif;font-size:10pt;margin:-6px 0 8px;">Residenza Servita per Anziani «Ponte D'Oro» – Via Sardegna 10, Terni · Elenco stampato il <span id="dataStampaElenco"></span></div>
+        <div class="barra-elenco"><input type="search" id="cerca" placeholder="🔎 Cerca per nome o codice fiscale…" oninput="renderTabellaOspiti()"></div>
+        <div id="avviso-incompleti" style="display:none;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#92400e;"></div>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead><tr><th>Foto</th><th>Nominativo & CF</th><th>Ingresso</th><th>Referenti</th><th>Documenti Allegati</th><th>Stato</th><th>Azioni</th></tr></thead>
+                <tbody id="tabella-ospiti-corpo"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+            authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+            databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "residenza-ponte-d-oro",
+            storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+            messagingSenderId: "646708586773",
+            appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const fbDb = firebase.database();
+        let dbOspiti = [];
+        let documentoAttivoPerStampa = null;
+
+        /* Le azioni aprono la scheda nell'Anagrafica: ✏️ Modifica → anagrafica_ospiti.html?modifica=ID, 📄 Stampa consenso → ?stampa=ID */
+        function apriScheda(id, cosa) { location.href = 'anagrafica_ospiti.html?' + (cosa === 'stampa' ? 'stampa=' : 'modifica=') + encodeURIComponent(id); }
+
+        function forceArray(data) {
+            if (!data) return [];
+            return (Array.isArray(data) ? data : Object.values(data).filter(item => item !== null)).sort((a,b) => b.id - a.id);
+        }
+
+        function formattaData(iso) { 
+            if(!iso) return "-"; 
+            const p = iso.split('-'); 
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; 
+        }
+
+        function apriAnteprimaDoc(url, titolo) {
+            if (!url) return;
+            documentoAttivoPerStampa = { url: url, titolo: titolo || "Documento" };
+            const modal = document.getElementById('modal-anteprima-doc');
+            const cont = document.getElementById('doc-viewer-frame-container');
+            document.getElementById('doc-viewer-titolo').innerText = `📄 ${titolo || 'Documento'}`;
+            cont.innerHTML = '';
+
+            const isPdf = url.toLowerCase().includes('.pdf') || url.startsWith('data:application/pdf');
+            if (isPdf) {
+                cont.innerHTML = `<iframe src="${url}" style="width:100%; height:100%; border:none;"></iframe>`;
+            } else {
+                cont.innerHTML = `<img src="${url}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:6px;">`;
+            }
+
+            document.getElementById('btn-apri-file-esterno').onclick = () => window.open(url, '_blank');
+            modal.style.display = 'flex';
+        }
+
+        function chiudiAnteprimaDoc() {
+            document.getElementById('modal-anteprima-doc').style.display = 'none';
+        }
+
+        function stampaDocumentoCorrente() {
+            if (!documentoAttivoPerStampa?.url) return;
+            const w = window.open('', '_blank');
+            const isPdf = documentoAttivoPerStampa.url.toLowerCase().includes('.pdf');
+            if (isPdf) {
+                w.location.href = documentoAttivoPerStampa.url;
+            } else {
+                w.document.write(`
+                    <html>
+                    <head><meta charset="utf-8">
+                        <title>Stampa ${documentoAttivoPerStampa.titolo}</title>
+                        <style>
+                            body { margin:0; display:flex; justify-content:center; align-items:center; min-height:100vh; background:#fff; }
+                            img { max-width:98%; max-height:98vh; object-fit:contain; }
+                        </style>
+                    </head>
+                    <body onload="window.print();window.close();">
+                        <img src="${documentoAttivoPerStampa.url}">
+                    </body>
+                    </html>
+                `);
+                w.document.close();
+            }
+        }
+
+        function generaHtmlMiniatura(allegato, label) {
+            if (!allegato?.dati) return '';
+            const isPdf = allegato.dati.toLowerCase().includes('.pdf');
+            const icon = isPdf ? `<div class="thumb-icon-pdf">PDF</div>` : `<img src="${allegato.dati}" class="thumb-img" alt="${label}">`;
+            return `
+                <div class="thumb-doc-card" onclick="apriAnteprimaDoc('${allegato.dati}', '${label}')" title="Tocca per ingrandire o stampare">
+                    ${icon}
+                    <div>
+                        <strong style="color:#0f172a; font-size:12.5px;">${label}</strong><br>
+                        <small style="color:#0284c7; text-decoration:underline;">👁️ Apri & Stampa</small>
+                    </div>
+                </div>
+            `;
+        }
+
+        function eTipoPronta(o) { return o.pronta_accoglienza === true || o.tipo_posto === 'PRONTA_ACCOGLIENZA'; }
+
+        function renderTabellaOspiti() {
+            const tbody = document.getElementById('tabella-ospiti-corpo');
+            tbody.innerHTML = '';
+            const ospitiAttivi = dbOspiti.filter(o => o.fine_servizio !== true);
+            const q = (document.getElementById('cerca').value || '').trim().toLowerCase();
+            const visibili = q ? ospitiAttivi.filter(o => (String(o.nome || '') + ' ' + String(o.cf || '')).toLowerCase().includes(q)) : ospitiAttivi;
+            document.getElementById('conteggio').textContent = ospitiAttivi.length + ' ospiti in struttura' + (q ? ' · ' + visibili.length + ' trovati' : '');
+            if(ospitiAttivi.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:15px; color:#64748b;">Nessun ospite presente.</td></tr>';
+                return;
+            }
+
+            const inc = ospitiAttivi.filter(o => o.anagrafica_incompleta || (o.campi_mancanti && o.campi_mancanti.length));
+            const bx = document.getElementById('avviso-incompleti');
+            if (bx) { bx.style.display = inc.length ? 'block' : 'none'; bx.innerHTML = inc.length ? '⚠️ <b>' + inc.length + ' scheda/e con anagrafica incompleta</b> (necessaria per Alloggiati Web): ' + inc.map(o => `<a href="#" onclick="apriScheda(${o.id});return false;">${o.nome}</a>`).join(', ') : ''; }
+            visibili.forEach(o => {
+                const fotoHtml = o.foto?.dati 
+                    ? `<img src="${o.foto.dati}" style="width:42px;height:42px;border-radius:6px;object-fit:cover;cursor:pointer;" onclick="apriAnteprimaDoc('${o.foto.dati}', 'Foto di ${o.nome}')" title="Tocca per ingrandire">` 
+                    : '<div style="width:42px;height:42px;background:#eee;border-radius:6px;display:flex;align-items:center;justify-content:center;">👤</div>';
+                
+                const statoFirma = o.privacy?.sottoscrizione?.firma_url 
+                    ? '<span style="color:#16a34a;font-weight:bold;">✅ Firmato</span>' 
+                    : '<span style="color:#f59e0b;font-weight:bold;">⚠️ Da firmare</span>';
+                
+                const allegatiList = [];
+                DocOspite.elenco(o).forEach(a => allegatiList.push(generaHtmlMiniatura(a, a.titolo)));
+
+                const sxA = String(o.sesso || '').toUpperCase(), femA = sxA === '2' || sxA === 'F';
+                tbody.insertAdjacentHTML('beforeend', `<tr style="background:${femA ? '#fce7f3' : '#dbeafe'};">
+                    <td style="text-align:center; border-left:6px solid ${femA ? '#db2777' : '#0284c7'};">${fotoHtml}</td>
+                    <td><strong style="color:${femA ? '#9d174d' : '#1e3a8a'};">${femA ? '♀' : '♂'} ${o.nome}</strong><br><small style="color:#64748b;">${o.cf || '—'}</small>${(o.anagrafica_incompleta || (o.campi_mancanti && o.campi_mancanti.length)) ? `<br><span title="${(o.campi_mancanti || []).join(', ')}" onclick="apriScheda(${o.id})" style="cursor:pointer;display:inline-block;margin-top:3px;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;">⚠️ Incompleta (${(o.campi_mancanti || []).length})</span>` : ''}</td>
+                    <td>${formattaData(o.ingresso)}<br><small style="font-weight:bold; color:${eTipoPronta(o) ? '#b45309' : '#0f766e'};">${eTipoPronta(o) ? 'Pronta accoglienza' : 'Posto ordinario'}</small></td>
+                    <td><small>${o.familiare?.nome || '-'}</small></td>
+                    <td>${allegatiList.join('') || '<small style="color:#aaa;">-</small>'}</td>
+                    <td>${statoFirma}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="apriScheda(${o.id})">✏️ Modifica</button>
+                    </td>
+                </tr>`);
+            });
+        }
+
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(user => {
+            if (!user) return;
+            fbDb.ref('gestionale_db/ospiti').on('value', snap => { dbOspiti = forceArray(snap.val()); renderTabellaOspiti(); });
+        });
+    </script>
+
+</body>
+</html>

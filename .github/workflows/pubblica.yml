@@ -1,0 +1,31 @@
+name: Pubblica su Cloudflare
+# A ogni modifica sul ramo main il sito viene pubblicato su Cloudflare Pages (tabletresidenzapontedoro.pages.dev).
+# Serve il segreto CLOUDFLARE_API_TOKEN (Impostazioni del repository > Secrets and variables > Actions).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pubblica-cloudflare
+  cancel-in-progress: false
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara i file da pubblicare
+        run: |
+          mkdir _sito
+          rsync -a --exclude='.git' --exclude='.github' --exclude='.10x' --exclude='NOTE_MODIFICHE*' --exclude='README.md' --exclude='_sito' ./ _sito/
+          # nuova VERSIONE del service worker a ogni pubblicazione: i dispositivi vedono «Nuova versione»
+          V=$(TZ=Europe/Rome date +%Y%m%d%H%M)
+          sed -i -E "s/(const VERSIONE = '[a-z]+-v' \+ ')[0-9]+(';)/\1${V}\2/" _sito/sw.js
+          grep -q "$V" _sito/sw.js
+      - name: Pubblica
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 047129c6176fefaf78450865bcde3e05
+          command: pages deploy _sito --project-name=tabletresidenzapontedoro --branch=main --commit-dirty=true

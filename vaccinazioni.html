@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Vaccinazioni antinfluenzali - Residenza Ponte D'Oro</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root { --pri: #0e7490; --pri2: #155e75; --bordo: #e2e8f0; --testo: #1e293b; --tenue: #64748b; --ok: #15803d; --no: #b91c1c; --att: #b45309; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; background: #f8fafc; color: var(--testo); }
+        .pagina { max-width: 1280px; margin: 0 auto; padding: 16px; }
+        .testata { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .testata h2 { margin: 0; color: var(--pri2); font-size: 24px; }
+        .testata small { color: var(--tenue); }
+        .card { background: #fff; border: 1px solid var(--bordo); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+        .card h3 { margin: 0 0 12px; font-size: 17px; }
+        .card h3 small { font-weight: 500; color: var(--tenue); font-size: 13px; }
+        .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+        label { display: block; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; min-height: 44px; padding: 9px 11px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font-family: inherit; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #22d3ee; border-color: #22d3ee; }
+        .btn { min-height: 44px; padding: 9px 16px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-pri { background: var(--pri); color: #fff; }
+        .btn-scuro { background: #1e293b; color: #fff; }
+        .btn-chiaro { background: #fff; color: var(--testo); border: 1px solid #cbd5e1; }
+        .btn-seg { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .btn-seg.attivo { background: var(--pri); color: #fff; border-color: var(--pri); }
+        .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+        .b-vac { background: #0e7490; color: #fff; } .b-rif { background: #fee2e2; color: #991b1b; } .b-con { background: #ffedd5; color: #9a3412; } .b-alt { background: #e0f2fe; color: #075985; }
+        .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .cop { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+        .cop > div { background: #f8fafc; border: 1px solid var(--bordo); border-radius: 10px; padding: 12px 14px; }
+        .cop b.pct { font-size: 28px; color: var(--pri2); }
+        .cop .barretta { height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+        .cop .barretta i { display: block; height: 100%; background: linear-gradient(90deg, #06b6d4, #0e7490); }
+        .cop .det { font-size: 12.5px; color: var(--tenue); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border-bottom: 1px solid var(--bordo); padding: 8px; text-align: left; vertical-align: middle; }
+        th { background: #ecfeff; color: #155e75; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; }
+        .stato { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .s-somministrata { background: #dcfce7; color: #166534; } .s-altrove { background: #e0f2fe; color: #075985; }
+        .s-rifiutata { background: #fee2e2; color: #991b1b; } .s-controindicata { background: #ffedd5; color: #9a3412; } .s-da { background: #f1f5f9; color: #475569; }
+        .cons-si { color: var(--ok); font-weight: 700; } .cons-no { color: var(--no); font-weight: 700; } .cons-nd { color: var(--att); }
+        .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
+        .msg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; }
+        .msg.ok { display: block; background: #dcfce7; color: #166534; } .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+        #modale { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none; align-items: center; justify-content: center; z-index: 9000; padding: 16px; }
+        #modale .box { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 460px; }
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; display: none; z-index: 9999; font-weight: 600; }
+        tr.annullata td { color: #94a3b8; text-decoration: line-through; }
+        #printArea { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body { background: #fff; }
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { display: block !important; font-family: Arial, Helvetica, sans-serif; color: #000; }
+            #printArea table { border-collapse: collapse; width: 100%; font-size: 9.5pt; page-break-inside: auto; }
+            #printArea th, #printArea td { border: 1px solid #000; padding: 4px 5px; text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; }
+            #printArea th { background: #e5e7eb !important; color: #000; font-size: 8.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #printArea tr { page-break-inside: avoid; }
+            #printArea .vuota td { height: 9mm; }
+            #printArea h1 { font-size: 14pt; margin: 0; } #printArea .sub { font-size: 9pt; margin: 2px 0 8px; }
+            #printArea .piede { margin-top: 14px; font-size: 9pt; display: flex; justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+<div class="pagina">
+    <div class="testata">
+        <div><h2>💉 Vaccinazioni antinfluenzali</h2><small>Registro della campagna stagionale · ospiti e operatori</small></div>
+        <div class="barra"><a href="index.html" class="btn btn-scuro" id="bTorna" onclick="if (window.parent !== window) { try { window.parent.goHome(); return false; } catch (e) {} }">🏠 Torna alla Home</a></div>
+    </div>
+
+    <div class="card">
+        <h3>Stagione e copertura</h3>
+        <div class="barra" style="justify-content:space-between;">
+            <div style="min-width:180px;"><label for="vcStagione">Stagione</label><select id="vcStagione"></select></div>
+            <div class="barra">
+                <button class="btn btn-chiaro" id="bStampaReg">🖨️ Stampa registro ospiti</button>
+                <button class="btn btn-chiaro" id="bStampaTutto">🖨️ Stampa tutte le registrazioni</button>
+            </div>
+        </div>
+        <div class="cop" id="vcRiepilogo" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card" id="cardSeduta">
+        <h3>1. Dati della seduta <small>— si scrivono una volta sola e valgono per tutti i «💉 Vaccinato» qui sotto</small></h3>
+        <div class="griglia">
+            <div><label for="vcData">Data somministrazione *</label><input type="date" id="vcData"></div>
+            <div><label for="vcVaccino">Vaccino *</label><input type="text" id="vcVaccino" list="vcVaccini" placeholder="Nome commerciale"><datalist id="vcVaccini"></datalist></div>
+            <div><label for="vcLotto">Lotto *</label><input type="text" id="vcLotto" style="text-transform:uppercase;"></div>
+            <div><label for="vcScad">Scadenza lotto *</label><input type="date" id="vcScad"></div>
+            <div><label for="vcSede">Sede</label><select id="vcSede"><option>Deltoide sinistro</option><option>Deltoide destro</option><option>Altra sede</option></select></div>
+            <div><label for="vcSomm">Somministrato da</label><input type="text" id="vcSomm" placeholder="Nome e qualifica"></div>
+            <div style="grid-column:1/-1;"><label for="vcNote">Note (facoltative)</label><input type="text" id="vcNote"></div>
+        </div>
+        <div class="nota">Via di somministrazione: intramuscolare. I dati della seduta restano salvati su questo dispositivo fino a quando li cambi.</div>
+    </div>
+
+    <div class="card">
+        <h3>2. Chi vaccinare</h3>
+        <div class="barra" style="justify-content:space-between;">
+            <div class="barra">
+                <button class="btn btn-seg attivo" data-tipo="ospite">👵 Ospiti</button>
+                <button class="btn btn-seg" data-tipo="operatore">🧑‍⚕️ Operatori</button>
+                <span style="width:10px;"></span>
+                <button class="btn btn-seg attivo" data-filtro="da">Da vaccinare</button>
+                <button class="btn btn-seg" data-filtro="tutti">Tutti</button>
+            </div>
+            <div class="barra">
+                <input type="search" id="vcCerca" placeholder="🔎 Cerca nome" style="width:200px;">
+                <button class="btn btn-pri" id="vcBtnMulti" disabled>💉 Segna vaccinati i selezionati (0)</button>
+            </div>
+        </div>
+        <div style="overflow-x:auto; margin-top:12px;"><table id="vcElenco"><thead></thead><tbody></tbody></table></div>
+        <div class="msg" id="vcMsg"></div>
+        <div class="nota">«💉 Vaccinato» usa i dati della seduta. Rifiuto e controindicazione chiedono solo il motivo; «Già vaccinato altrove» chiede la data e dove. Il consenso degli ospiti si indica nella colonna Consenso e resta nella loro scheda.</div>
+    </div>
+
+    <div class="card">
+        <h3>3. Registrazioni della stagione <small>(per correggere: annulla e registra di nuovo)</small></h3>
+        <div style="overflow-x:auto;"><table id="vcRegistro"><thead></thead><tbody></tbody></table></div>
+    </div>
+</div>
+
+<div id="modale"><div class="box">
+    <h3 id="vcModTit" style="margin:0 0 12px;"></h3>
+    <div id="vcModDataG"><label for="vcModData">Data *</label><input type="date" id="vcModData"></div>
+    <div style="margin-top:10px;"><label for="vcModMotivo" id="vcModLbl"></label><textarea id="vcModMotivo" rows="3"></textarea></div>
+    <div class="msg" id="vcModMsg"></div>
+    <div class="barra" style="margin-top:14px; justify-content:flex-end;">
+        <button class="btn btn-chiaro" id="vcModNo">Chiudi</button>
+        <button class="btn btn-pri" id="vcModSi">Registra</button>
+    </div>
+</div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+
+(function () {
+    'use strict';
+    const db = firebase.database();
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pad = n => String(n).padStart(2, '0');
+    const isoData = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const oggi = () => isoData(new Date());
+    const fD = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || ''); };
+    const forceArray = v => !v ? [] : Array.isArray(v) ? v.filter(Boolean) : Object.values(v).filter(Boolean);
+    const operatore = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null') || {}; } catch (e) { return {}; } };
+    const nomeOp = o => ((o.nome || '') + ' ' + (o.cognome || '')).trim();
+    const ESITI = { somministrata: 'Somministrata', rifiutata: 'Rifiutata', controindicata: 'Controindicata', altrove: 'Già vaccinato altrove' };
+    const VACCINATO = e => e === 'somministrata' || e === 'altrove';
+    /* Registrano medico, infermiere, coordinatore e Amministrazione; gli altri consultano */
+    const puoRegistrare = () => {
+        const r = String(operatore().incarico || '').toLowerCase();
+        return Boolean((window.AuthCore && AuthCore.eAdmin && AuthCore.eAdmin()) || /medic|infermier|coordinat|direzion|amministra|propriet|titolare/.test(r));
+    };
+    function toast(t) { const x = $('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(x._t); x._t = setTimeout(() => x.style.display = 'none', 3200); }
+    function msg(t, ok) { const m = $('vcMsg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; if (!t) m.className = 'msg'; }
+    function audit(tipo, det, sogg) {
+        const o = operatore(), id = Date.now() + Math.floor(Math.random() * 1000);
+        return db.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: o.id || 'NON_ID', operatore_nome: nomeOp(o) + ' [' + (o.incarico || '-') + ']',
+            ospite_id: sogg && sogg.tipo === 'ospite' ? String(sogg.id) : '-', ospite_nome: sogg ? sogg.nome : '-', tipo_operazione: tipo, modulo: 'VACCINAZIONI', dettaglio: String(det).slice(0, 900) }).catch(() => { });
+    }
+
+    /* ---------- stagioni: la campagna parte in autunno (da settembre conta la stagione nuova) ---------- */
+    const stagioneDi = d => { const y = d.getFullYear(); return d.getMonth() >= 8 ? `${y}/${String(y + 1).slice(2)}` : `${y - 1}/${String(y).slice(2)}`; };
+    const inizioStagione = st => parseInt(st, 10) + '-09-01';
+    const fineStagione = st => (parseInt(st, 10) + 1) + '-08-31';
+    (function () {
+        const cur = stagioneDi(new Date()), y = parseInt(cur, 10), sel = $('vcStagione');
+        sel.innerHTML = [y + 1, y, y - 1, y - 2].map(a => `${a}/${String(a + 1).slice(2)}`).map(s => `<option ${s === cur ? 'selected' : ''}>${s}</option>`).join('');
+    })();
+    const stagione = () => $('vcStagione').value;
+
+    let ospiti = [], operatori = [], vaccinazioni = [], tipo = 'ospite', filtro = 'da';
+
+    /* Ospiti presenti durante la campagna: chi è in struttura e chi è stato dimesso dopo l'inizio della stagione */
+    function soggetti(t) {
+        const st = stagione(), da = inizioStagione(st), a = fineStagione(st);
+        if (t === 'ospite') return ospiti.filter(o => o.nome && (!o.ingresso || o.ingresso <= a) && (o.fine_servizio !== true || (o.data_dimissione && o.data_dimissione >= da)))
+            .map(o => ({ tipo: 'ospite', id: String(o.id), nome: o.nome, mmg: (o.mmg && o.mmg.nome) || '', consenso: o.consenso_vaccinazioni || '', dimesso: o.fine_servizio === true }));
+        return operatori.filter(o => (o.nome || o.cognome) && String(o.attivo) !== 'false')
+            .map(o => ({ tipo: 'operatore', id: String(o.id), nome: nomeOp(o), qualifica: o.incarico || '' }));
+    }
+    const attive = () => vaccinazioni.filter(v => v.stagione === stagione() && !v.annullata);
+    function statoMappa(t) { const m = {}; attive().filter(v => v.soggetto === t).sort((a, b) => String(a.data).localeCompare(String(b.data))).forEach(v => { m[String(v.soggetto_id)] = v; }); return m; }
+
+    /* ---------- dati della seduta (restano sul dispositivo) ---------- */
+    const CAMPI_SED = ['vcData', 'vcVaccino', 'vcLotto', 'vcScad', 'vcSede', 'vcSomm', 'vcNote'];
+    function salvaSeduta() { try { const o = {}; CAMPI_SED.forEach(k => o[k] = $(k).value); localStorage.setItem('pd_vc_seduta', JSON.stringify(o)); } catch (e) { } }
+    function leggiSeduta() {
+        let o = null; try { o = JSON.parse(localStorage.getItem('pd_vc_seduta') || 'null'); } catch (e) { }
+        if (o) CAMPI_SED.forEach(k => { if (o[k] != null && k !== 'vcData') $(k).value = o[k]; });
+        $('vcData').value = oggi(); $('vcData').max = oggi();
+        if (!$('vcSomm').value) { const op = operatore(); $('vcSomm').value = nomeOp(op) + (op.incarico ? ' (' + op.incarico + ')' : ''); }
+    }
+    CAMPI_SED.forEach(k => $(k).addEventListener('change', salvaSeduta));
+    function datiSeduta() {
+        const d = { data: $('vcData').value, vaccino: $('vcVaccino').value.trim(), lotto: $('vcLotto').value.trim().toUpperCase(), scadenza: $('vcScad').value, sede: $('vcSede').value, somm: $('vcSomm').value.trim(), note: $('vcNote').value.trim() };
+        if (!d.data) return { err: 'Indica la data di somministrazione.' };
+        if (d.data > oggi()) return { err: 'La data non può essere futura.' };
+        if (!d.vaccino || !d.lotto || !d.scadenza) return { err: 'Compila vaccino, lotto e scadenza del lotto nei dati della seduta.' };
+        if (d.scadenza < d.data) return { err: 'Il lotto risulta scaduto alla data di somministrazione: non registrare.' };
+        if (d.data < inizioStagione(stagione()) || d.data > fineStagione(stagione())) return { err: `La data ${fD(d.data)} non appartiene alla stagione ${stagione()}: cambia la stagione in alto o la data.` };
+        return d;
+    }
+
+    /* ---------- scrittura ---------- */
+    async function scrivi(s, esito, d) {
+        const op = operatore(), id = Date.now() + Math.floor(Math.random() * 1000);
+        const rec = { id, soggetto: s.tipo, soggetto_id: s.id, nome: s.nome, stagione: stagione(), esito, data: d.data,
+            note: d.note || null, motivo: d.motivo || null, registrato_da: nomeOp(op) || null, registrato_da_id: op.id || null, registrato_il: new Date().toISOString() };
+        if (esito === 'somministrata') Object.assign(rec, { vaccino: d.vaccino, lotto: d.lotto, scadenza: d.scadenza, sede: d.sede, via: 'intramuscolare', somministratore: d.somm || nomeOp(op) });
+        await db.ref('gestionale_db/vaccinazioni/' + id).set(rec);
+        audit('INSERIMENTO', `Vaccinazione antinfluenzale ${stagione()} – ${ESITI[esito]}${esito === 'somministrata' ? ` (${d.vaccino}, lotto ${d.lotto})` : ''}${d.motivo ? ' – ' + d.motivo : ''} – ${fD(d.data)}`, s);
+        return rec;
+    }
+
+    async function somministra(ids) {
+        if (!puoRegistrare()) return msg('Le vaccinazioni le registrano medico, infermiere, coordinatore o Amministrazione.', false);
+        const d = datiSeduta(); if (d.err) { msg(d.err, false); $('cardSeduta').scrollIntoView({ behavior: 'smooth' }); return; }
+        const tutti = soggetti(tipo), mappa = statoMappa(tipo);
+        const scelti = ids.map(id => tutti.find(s => s.id === id)).filter(Boolean);
+        const gia = scelti.filter(s => mappa[s.id] && VACCINATO(mappa[s.id].esito));
+        if (gia.length) return msg(gia.map(s => s.nome).join(', ') + ' risulta già vaccinato/a in questa stagione. Se la registrazione precedente è sbagliata, annullala prima.', false);
+        if (tipo === 'ospite') {
+            const negato = scelti.filter(s => s.consenso === 'no');
+            if (negato.length) return msg('Consenso NEGATO per: ' + negato.map(s => s.nome).join(', ') + '. Registra il rifiuto oppure aggiorna il consenso.', false);
+            const manca = scelti.filter(s => s.consenso !== 'si');
+            if (manca.length && !confirm('Non risulta il consenso alle vaccinazioni per:\n' + manca.map(s => '• ' + s.nome).join('\n') + '\n\nProcedere comunque?')) return;
+        }
+        if (!confirm(`Registrare la vaccinazione (${d.vaccino}, lotto ${d.lotto}, ${fD(d.data)}) per ${scelti.length} ${scelti.length === 1 ? 'persona' : 'persone'}?`)) return;
+        const fatti = [], errori = [];
+        for (const s of scelti) { try { await scrivi(s, 'somministrata', d); fatti.push(s.nome); } catch (e) { errori.push(s.nome); } }
+        selezionati.clear();
+        msg((fatti.length ? '✔ Registrato: ' + fatti.join(', ') : 'Nessuna registrazione eseguita.') + (errori.length ? ' — Salvataggio non riuscito per ' + errori.join(', ') : ''), !errori.length);
+    }
+
+    /* ---------- modale: rifiuto / controindicazione / altrove / annullamento ---------- */
+    let modale = null;
+    function apriModale(st) {
+        modale = st;
+        const T = { rifiutata: ['Rifiuto della vaccinazione', 'Motivo del rifiuto *', 'Per esempio: non desidera vaccinarsi'], controindicata: ['Controindicazione', 'Controindicazione *', 'Per esempio: allergia a un componente del vaccino'],
+            altrove: ['Già vaccinato altrove', 'Dove / note (facoltativo)', 'Per esempio: medico di base, ASL'], annulla: ['Annulla registrazione', 'Motivo dell\'annullamento *', 'Per esempio: registrata sulla persona sbagliata'] }[st.azione];
+        $('vcModTit').textContent = T[0] + ' — ' + st.nome; $('vcModLbl').textContent = T[1]; $('vcModMotivo').placeholder = T[2]; $('vcModMotivo').value = '';
+        $('vcModDataG').style.display = st.azione === 'annulla' ? 'none' : 'block'; $('vcModData').value = oggi(); $('vcModData').max = oggi();
+        $('vcModMsg').className = 'msg'; $('vcModSi').textContent = st.azione === 'annulla' ? 'Annulla registrazione' : 'Registra';
+        $('modale').style.display = 'flex'; setTimeout(() => $('vcModMotivo').focus(), 50);
+    }
+    $('vcModNo').onclick = () => { $('modale').style.display = 'none'; modale = null; };
+    $('vcModSi').onclick = async () => {
+        const st = modale; if (!st) return;
+        const motivo = $('vcModMotivo').value.trim(), data = $('vcModData').value;
+        const err = t => { $('vcModMsg').className = 'msg err'; $('vcModMsg').textContent = t; };
+        if (st.azione !== 'annulla') {
+            if (!data) return err('Indica la data.'); if (data > oggi()) return err('La data non può essere futura.');
+            if (data < inizioStagione(stagione()) || data > fineStagione(stagione())) return err('La data non appartiene alla stagione ' + stagione() + '.');
+        }
+        if (st.azione === 'rifiutata' && !motivo) return err('Indica il motivo del rifiuto.');
+        if (st.azione === 'controindicata' && !motivo) return err('Indica la controindicazione.');
+        if (st.azione === 'annulla' && !motivo) return err('Il motivo dell\'annullamento è obbligatorio.');
+        $('vcModSi').disabled = true;
+        try {
+            if (st.azione === 'annulla') {
+                const v = vaccinazioni.find(x => String(x.id) === String(st.id)); if (!v) throw new Error('registrazione non trovata');
+                const op = operatore();
+                await db.ref('gestionale_db/vaccinazioni/' + v.id + '/annullata').set({ da: nomeOp(op), da_id: op.id || null, il: new Date().toISOString(), motivo });
+                audit('ANNULLAMENTO', `Annullata vaccinazione antinfluenzale ${v.stagione} – ${ESITI[v.esito]} del ${fD(v.data)}. Motivo: ${motivo}`, { tipo: v.soggetto, id: v.soggetto_id, nome: v.nome });
+                toast('Registrazione annullata');
+            } else {
+                const s = soggetti(tipo).find(x => x.id === st.id);
+                await scrivi(s, st.azione, { data, motivo: st.azione === 'altrove' ? null : motivo, note: st.azione === 'altrove' ? motivo : null });
+                toast('✅ Registrato');
+            }
+            $('modale').style.display = 'none'; modale = null;
+        } catch (e) { err('⚠️ Salvataggio non riuscito: ' + (e.message || e)); }
+        finally { $('vcModSi').disabled = false; }
+    };
+
+    /* ---------- disegno ---------- */
+    const selezionati = new Set();
+    function copertura(t) {
+        const S = soggetti(t), m = statoMappa(t);
+        const vacc = S.filter(s => m[s.id] && VACCINATO(m[s.id].esito)).length;
+        const rif = S.filter(s => m[s.id] && m[s.id].esito === 'rifiutata').length, con = S.filter(s => m[s.id] && m[s.id].esito === 'controindicata').length;
+        return { tot: S.length, vacc, rif, con, daFare: S.length - vacc - rif - con, pct: S.length ? Math.round(vacc * 100 / S.length) : 0 };
+    }
+    function riquadro(tit, c) {
+        return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;"><b>${tit}</b><span><b class="pct">${c.pct}%</b> vaccinati</span></div>
+            <div class="barretta"><i style="width:${c.pct}%"></i></div>
+            <div class="det">${c.vacc} su ${c.tot} · Rifiutano: <b style="color:#b91c1c">${c.rif}</b> · Controindicazione: <b style="color:#b45309">${c.con}</b> · Da vaccinare: <b style="color:#15803d">${c.daFare}</b></div></div>`;
+    }
+    function disegna() {
+        const st = stagione();
+        $('vcRiepilogo').innerHTML = riquadro('Ospiti – stagione ' + st, copertura('ospite')) + riquadro('Operatori – stagione ' + st, copertura('operatore'));
+        const puo = puoRegistrare(), m = statoMappa(tipo), q = $('vcCerca').value.trim().toLowerCase();
+        let S = soggetti(tipo).filter(s => !q || s.nome.toLowerCase().includes(q)).sort((a, b) => a.nome.localeCompare(b.nome));
+        if (filtro === 'da') S = S.filter(s => !m[s.id]);
+        [...selezionati].forEach(id => { if (!S.some(s => s.id === id && !m[s.id])) selezionati.delete(id); });
+        $('vcElenco').querySelector('thead').innerHTML = `<tr><th style="width:36px;">${puo ? '<input type="checkbox" id="vcTutti" style="width:18px;min-height:0;">' : ''}</th><th>Nome</th>${tipo === 'ospite' ? '<th>Consenso</th>' : '<th>Qualifica</th>'}<th>Stato in questa stagione</th><th>Registra</th></tr>`;
+        $('vcElenco').querySelector('tbody').innerHTML = S.length ? S.map(s => {
+            const v = m[s.id], idq = E(s.id);
+            const stato = v ? `<span class="stato s-${v.esito}">${E(ESITI[v.esito])}</span> <small style="color:#64748b">${fD(v.data)}${v.esito === 'somministrata' ? ' · ' + E(v.vaccino) + ' lotto ' + E(v.lotto) : v.motivo ? ' · ' + E(v.motivo) : v.note ? ' · ' + E(v.note) : ''}</small>` : '<span class="stato s-da">Da vaccinare</span>';
+            const cons = tipo === 'ospite' ? `<select data-cons="${idq}" style="min-height:34px;padding:4px 8px;font-size:14px;width:auto;" ${puo ? '' : 'disabled'} class="${s.consenso === 'si' ? 'cons-si' : s.consenso === 'no' ? 'cons-no' : 'cons-nd'}">
+                    <option value="" ${!s.consenso ? 'selected' : ''}>Non indicato</option><option value="si" ${s.consenso === 'si' ? 'selected' : ''}>✔ Sì</option><option value="no" ${s.consenso === 'no' ? 'selected' : ''}>✖ No</option></select>` : E(s.qualifica);
+            const az = !puo ? '<small style="color:#94a3b8">sola consultazione</small>' : v ? '<small style="color:#64748b">già registrato</small>' :
+                `<div class="barra"><button class="btn btn-sm b-vac" data-vc-es="somministrata" data-id="${idq}">💉 Vaccinato</button><button class="btn btn-sm b-rif" data-vc-es="rifiutata" data-id="${idq}">Rifiuta</button><button class="btn btn-sm b-con" data-vc-es="controindicata" data-id="${idq}">Controindicato</button><button class="btn btn-sm b-alt" data-vc-es="altrove" data-id="${idq}">Già vaccinato altrove</button></div>`;
+            return `<tr><td>${puo && !v ? `<input type="checkbox" data-vc-chk="${idq}" ${selezionati.has(s.id) ? 'checked' : ''} style="width:18px;min-height:0;">` : ''}</td><td><b>${E(s.nome)}</b>${s.dimesso ? ' <small style="color:#94a3b8">(dimesso)</small>' : ''}${s.mmg ? `<br><small style="color:#64748b">MMG: ${E(s.mmg)}</small>` : ''}</td><td>${cons}</td><td>${stato}</td><td>${az}</td></tr>`;
+        }).join('') : `<tr><td colspan="5" style="text-align:center;color:#15803d;padding:16px;">${filtro === 'da' ? '✅ Tutti hanno una registrazione per questa stagione.' : 'Nessun nominativo.'}</td></tr>`;
+        aggiornaMulti();
+        // registro
+        const reg = vaccinazioni.filter(v => v.stagione === st).sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(a.nome).localeCompare(String(b.nome)));
+        $('vcRegistro').querySelector('thead').innerHTML = '<tr><th>Data</th><th>Chi</th><th>Esito</th><th>Vaccino / lotto / scad. / motivo</th><th>Sede</th><th>Da</th><th>Note</th><th></th></tr>';
+        $('vcRegistro').querySelector('tbody').innerHTML = reg.length ? reg.map(v => `<tr class="${v.annullata ? 'annullata' : ''}"><td>${fD(v.data)}</td><td><b>${E(v.nome)}</b><br><small style="color:#64748b">${v.soggetto === 'operatore' ? 'Operatore' : 'Ospite'}</small></td>
+            <td><span class="stato s-${E(v.esito)}">${E(ESITI[v.esito] || v.esito)}</span></td>
+            <td>${v.esito === 'somministrata' ? `${E(v.vaccino)} · lotto <b>${E(v.lotto)}</b> · scad. ${fD(v.scadenza)}` : E(v.motivo || '')}</td>
+            <td>${E(v.sede || '')}</td><td>${E(v.somministratore || v.registrato_da || '')}</td><td>${E(v.note || '')}${v.annullata ? `<div style="color:#b91c1c;display:inline-block;text-decoration:none;">Annullata da ${E(v.annullata.da)}: ${E(v.annullata.motivo)}</div>` : ''}</td>
+            <td>${puo && !v.annullata ? `<button class="btn btn-sm btn-chiaro" data-vc-ann="${E(v.id)}">Annulla</button>` : ''}</td></tr>`).join('')
+            : '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:16px;">Nessuna registrazione in questa stagione.</td></tr>';
+        // vaccini già usati, per il menu
+        const nomi = [...new Set(vaccinazioni.filter(v => v.vaccino).map(v => v.vaccino))];
+        $('vcVaccini').innerHTML = nomi.map(n => `<option value="${E(n)}">`).join('');
+        $('cardSeduta').style.display = puo ? 'block' : 'none';
+    }
+    function aggiornaMulti() { const b = $('vcBtnMulti'); b.textContent = `💉 Segna vaccinati i selezionati (${selezionati.size})`; b.disabled = !selezionati.size || !puoRegistrare(); b.style.display = puoRegistrare() ? '' : 'none'; }
+
+    document.addEventListener('change', e => {
+        const t = e.target;
+        if (t.dataset.vcChk) { t.checked ? selezionati.add(t.dataset.vcChk) : selezionati.delete(t.dataset.vcChk); aggiornaMulti(); }
+        else if (t.id === 'vcTutti') { document.querySelectorAll('[data-vc-chk]').forEach(c => { c.checked = t.checked; t.checked ? selezionati.add(c.dataset.vcChk) : selezionati.delete(c.dataset.vcChk); }); aggiornaMulti(); }
+        else if (t.dataset.cons) {
+            const o = ospiti.find(x => String(x.id) === t.dataset.cons); const val = t.value || null;
+            db.ref('gestionale_db/ospiti/' + t.dataset.cons + '/consenso_vaccinazioni').set(val).then(() => {
+                audit('MODIFICA', 'Consenso alle vaccinazioni: ' + (val === 'si' ? 'SÌ' : val === 'no' ? 'NO' : 'non indicato'), { tipo: 'ospite', id: t.dataset.cons, nome: o ? o.nome : '' }); toast('Consenso aggiornato');
+            }).catch(er => alert('Salvataggio non riuscito: ' + (er.message || er)));
+        }
+    });
+    document.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.vcEs) {
+            const id = b.dataset.id, s = soggetti(tipo).find(x => x.id === id); if (!s) return;
+            if (b.dataset.vcEs === 'somministrata') somministra([id]); else apriModale({ azione: b.dataset.vcEs, id, nome: s.nome });
+        } else if (b.dataset.vcAnn) { const v = vaccinazioni.find(x => String(x.id) === b.dataset.vcAnn); if (v) apriModale({ azione: 'annulla', id: v.id, nome: v.nome }); }
+        else if (b.dataset.tipo) { tipo = b.dataset.tipo; selezionati.clear(); document.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('attivo', x === b)); msg(''); disegna(); }
+        else if (b.dataset.filtro) { filtro = b.dataset.filtro; document.querySelectorAll('[data-filtro]').forEach(x => x.classList.toggle('attivo', x === b)); disegna(); }
+    });
+    $('vcBtnMulti').onclick = () => somministra([...selezionati]);
+    $('vcCerca').addEventListener('input', disegna);
+    $('vcStagione').addEventListener('change', () => { selezionati.clear(); msg(''); disegna(); });
+
+    /* ---------- stampe ---------- */
+    function testata(tit, sub) { const op = operatore(); return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px;"><div><h1>${tit}</h1><div class="sub">${sub}</div></div><div style="font-size:9pt;text-align:right;"><b>Residenza Ponte D'Oro</b><br>Stampato il ${new Date().toLocaleDateString('it-IT')} da ${E(nomeOp(op))}</div></div>`; }
+    function stampa(html) {
+        $('printArea').innerHTML = html;
+        const pulisci = () => { $('printArea').innerHTML = ''; window.removeEventListener('afterprint', pulisci); };
+        window.addEventListener('afterprint', pulisci);
+        setTimeout(() => window.print(), 100);
+    }
+    $('bStampaReg').onclick = () => {
+        const st = stagione(), m = statoMappa('ospite'), S = soggetti('ospite').sort((a, b) => a.nome.localeCompare(b.nome)), c = copertura('ospite');
+        const righe = S.map((s, i) => { const v = m[s.id];
+            const note = !v ? 'Da vaccinare' : v.esito === 'somministrata' ? `${v.vaccino} – lotto ${v.lotto} (scad. ${fD(v.scadenza)})${v.sede ? ' – ' + v.sede : ''}${v.note ? ' – ' + v.note : ''}` : `${ESITI[v.esito]}${v.motivo ? ': ' + v.motivo : ''}${v.note ? ' – ' + v.note : ''}`;
+            return `<tr><td style="text-align:center;">${i + 1}</td><td>${E(s.nome)}</td><td>${v && VACCINATO(v.esito) ? fD(v.data) : ''}</td><td>${E(s.mmg)}</td><td>${v && v.esito === 'somministrata' ? E(v.somministratore || '') : ''}</td><td>${E(note)}</td></tr>`; });
+        const fino = Math.max(righe.length + 3, 15);
+        for (let i = righe.length; i < fino; i++) righe.push(`<tr class="vuota"><td style="text-align:center;">${i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
+        stampa(testata('Registro delle vaccinazioni antinfluenzali', `Campagna antinfluenzale ${E(st)} · una riga per ogni ospite presente durante la campagna, anche se non vaccinato (motivo nelle note)`)
+            + `<table><thead><tr><th style="width:8mm;">N.</th><th style="width:48mm;">Cognome e nome dell'ospite</th><th style="width:22mm;">Data della vaccinazione</th><th style="width:34mm;">Medico curante</th><th style="width:36mm;">Firma di chi ha eseguito la vaccinazione</th><th>Note</th></tr></thead><tbody>${righe.join('')}</tbody></table>`
+            + `<p style="font-size:9pt;margin-top:8px;"><b>Copertura ospiti:</b> ${c.pct}% (${c.vacc} su ${c.tot}) · rifiuti ${c.rif} · controindicazioni ${c.con} · da vaccinare ${c.daFare}</p>`
+            + `<div class="piede"><span>Firma del responsabile sanitario ____________________________</span><span>Data ____________</span></div>`);
+    };
+    $('bStampaTutto').onclick = () => {
+        const st = stagione(), reg = attive().sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.nome).localeCompare(String(b.nome)));
+        const co = copertura('ospite'), cp = copertura('operatore');
+        stampa(testata('Vaccinazioni antinfluenzali – registrazioni', `Stagione ${E(st)}`)
+            + `<p style="font-size:9.5pt;"><strong>Copertura ospiti:</strong> ${co.pct}% (${co.vacc} su ${co.tot}) · rifiuti ${co.rif} · controindicazioni ${co.con} · da vaccinare ${co.daFare}<br><strong>Copertura operatori:</strong> ${cp.pct}% (${cp.vacc} su ${cp.tot}) · rifiuti ${cp.rif} · controindicazioni ${cp.con} · da vaccinare ${cp.daFare}</p>`
+            + `<table><thead><tr><th>Data</th><th>Nome</th><th>Ospite / operatore</th><th>Esito</th><th>Vaccino</th><th>Lotto</th><th>Scad.</th><th>Sede</th><th>Eseguita da</th><th>Motivo / note</th></tr></thead><tbody>`
+            + (reg.length ? reg.map(v => `<tr><td>${fD(v.data)}</td><td>${E(v.nome)}</td><td>${v.soggetto === 'operatore' ? 'Operatore' : 'Ospite'}</td><td>${E(ESITI[v.esito])}</td><td>${E(v.vaccino || '')}</td><td>${E(v.lotto || '')}</td><td>${fD(v.scadenza || '')}</td><td>${E(v.sede || '')}</td><td>${E(v.somministratore || '')}</td><td>${E([v.motivo, v.note].filter(Boolean).join(' – '))}</td></tr>`).join('') : '<tr><td colspan="10" style="text-align:center;">Nessuna registrazione.</td></tr>')
+            + '</tbody></table>');
+    };
+
+    /* ---------- dati ---------- */
+    leggiSeduta();
+    firebase.auth().onAuthStateChanged(user => {
+        if (!user || user.isAnonymous) return;
+        db.ref('gestionale_db/ospiti').on('value', s => { ospiti = forceArray(s.val()); disegna(); });
+        db.ref('gestionale_db/operatori').on('value', s => { operatori = forceArray(s.val()); disegna(); });
+        db.ref('gestionale_db/vaccinazioni').on('value', s => { vaccinazioni = forceArray(s.val()); disegna(); }, e => msg('Vaccinazioni non leggibili: ' + (e.message || e) + ' (pubblica le nuove regole del database).', false));
+    });
+})();
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

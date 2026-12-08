@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Operatore - Residenza Ponte D'Oro</title>
+<link rel="manifest" href="operatore.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icone/icona-192.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PD Operatore">
+<style>
+    :root { --pri: #0f766e; --scuro: #134e4a; --fondo: #f0fdf4; --testo: #0f172a; --tenue: #475569; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: var(--fondo); color: var(--testo); }
+    .testa { background: var(--pri); color: #fff; padding: 28px 20px 34px; text-align: center; }
+    .testa img { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+    .testa h1 { margin: 14px 0 6px; font-size: 26px; }
+    .testa p { margin: 0; opacity: .9; }
+    main { max-width: 640px; margin: -18px auto 30px; padding: 0 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.06); border: 1px solid #d1fae5; }
+    h2 { margin: 0 0 10px; font-size: 19px; color: var(--scuro); }
+    ol, ul { margin: 0; padding-left: 22px; line-height: 1.6; }
+    li { margin-bottom: 6px; }
+    .btn { display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; min-height: 56px; border: 0; border-radius: 14px; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn-pri { background: var(--pri); color: #fff; }
+    .btn-sec { background: #fff; color: var(--pri); border: 2px solid var(--pri); margin-top: 10px; }
+    .nota { font-size: 14px; color: var(--tenue); margin-top: 10px; }
+    .ok { background: #dcfce7; color: #166534; border-radius: 12px; padding: 12px; font-weight: 600; display: none; margin-bottom: 10px; }
+    #qr { display: flex; justify-content: center; margin: 12px 0; }
+    #qr img, #qr canvas { border: 10px solid #fff; border-radius: 8px; }
+    .solo-pc { display: none; }
+    @media (min-width: 900px) { .solo-pc { display: block; } }
+    .avviso { background: #fff7ed; border-color: #fed7aa; }
+    .avviso h2 { color: #9a3412; }
+</style>
+</head>
+<body>
+<div class="testa">
+    <img src="icone/icona-192.png" alt="">
+    <h1>App Operatore</h1>
+    <p>Residenza Ponte D'Oro · il lavoro di reparto dal tuo telefono</p>
+</div>
+<main>
+    <div class="card">
+        <div class="ok" id="giaInstallata">✅ L'app è installata su questo telefono.</div>
+        <button class="btn btn-pri" id="bInstalla" type="button">📲 Installa l'app sul telefono</button>
+        <a class="btn btn-sec" href="index.html?app=operatore">Apri senza installare</a>
+        <p class="nota" id="notaInstalla">Dopo l'installazione trovi l'icona «PD Operatore» nella schermata Home, come un'app normale.</p>
+    </div>
+
+    <div class="card" id="cardIphone" style="display:none">
+        <h2>Su iPhone</h2>
+        <ol>
+            <li>Apri questa pagina con <b>Safari</b>.</li>
+            <li>Tocca il tasto <b>Condividi</b> (il quadrato con la freccia in su).</li>
+            <li>Scegli <b>«Aggiungi alla schermata Home»</b> e poi <b>Aggiungi</b>.</li>
+        </ol>
+    </div>
+
+    <div class="card solo-pc">
+        <h2>Inquadra con il telefono</h2>
+        <p style="margin:0">Questa pagina è aperta su un computer: inquadra il codice con la fotocamera del telefono per aprirla lì.</p>
+        <div id="qr"></div>
+        <p class="nota" id="indirizzo"></p>
+    </div>
+
+    <div class="card">
+        <h2>Cosa trovi nell'app</h2>
+        <ul>
+            <li>Le <b>stesse schede del tablet di reparto</b>, secondo il tuo profilo: consegne, consegne OSS, parametri vitali, glicemia, terapia in consultazione, infortuni, uscite, guardaroba, animazione, sanificazione e pulizie.</li>
+            <li><b>I miei turni</b> e le mie timbrature.</li>
+            <li>Tutto ciò che registri è firmato con il <b>tuo nome</b>, come sul tablet.</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>Come si entra</h2>
+        <ol>
+            <li>La prima volta tocca <b>«Altro operatore»</b> e inserisci l'email e il PIN che ti ha dato la Direzione.</li>
+            <li>Le volte dopo basta toccare il tuo nome e scrivere il PIN.</li>
+            <li>Il PIN è solo tuo: non dirlo a nessuno.</li>
+        </ol>
+    </div>
+
+    <div class="card avviso">
+        <h2>⚠️ Regole per usarla sul telefono personale</h2>
+        <ul>
+            <li>Metti un <b>blocco schermo</b> (PIN, impronta o volto) sul telefono.</li>
+            <li>L'app si blocca da sola dopo <b>5 minuti</b> senza tocchi; quando hai finito tocca comunque <b>Esci</b>.</li>
+            <li><b>Non fare foto o screenshot</b> di dati degli ospiti e non inoltrarli su WhatsApp o altre app.</li>
+            <li>Non far usare il telefono ad altri mentre sei collegato.</li>
+            <li>Se perdi il telefono, <b>avvisa subito la Direzione</b>: blocca il tuo accesso dal gestionale.</li>
+        </ul>
+    </div>
+</main>
+<script src="lib/qrcodejs-1.0.0.min.js"></script>
+<script>
+{
+    const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const bI = document.getElementById('bInstalla'), nota = document.getElementById('notaInstalla');
+    let prompt = null;
+    try { localStorage.setItem('pd_app_operatore', '1'); } catch (e) { }
+    if (standalone) { location.replace('index.html?app=operatore'); }
+    if (iOS) { document.getElementById('cardIphone').style.display = 'block'; bI.style.display = 'none'; nota.textContent = 'Su iPhone l\'app si installa da Safari: segui i tre passi qui sotto.'; }
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; bI.disabled = false; });
+    window.addEventListener('appinstalled', () => { document.getElementById('giaInstallata').style.display = 'block'; bI.style.display = 'none'; });
+    bI.onclick = async () => {
+        if (prompt) { prompt.prompt(); try { await prompt.userChoice; } catch (e) { } prompt = null; return; }
+        nota.innerHTML = 'Se il tasto non fa nulla: apri il menu <b>⋮</b> di Chrome e scegli <b>«Installa app»</b> o <b>«Aggiungi a schermata Home»</b>.';
+    };
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { });
+    const url = location.href.split('#')[0];
+    document.getElementById('indirizzo').textContent = url;
+    try { if (window.QRCode) new QRCode(document.getElementById('qr'), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { }
+}
+</script>
+</body>
+</html>

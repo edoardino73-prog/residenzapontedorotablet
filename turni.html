@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I miei turni - Residenza Ponte D'Oro</title>
+<script>window.NVS_esc=window.NVS_esc||function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="tablet_embed.js"></script>
+<script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+<style>
+:root{--bg:#f1f5f9;--pri:#0f766e;--pri2:#115e59}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:#0f172a;font-size:16px}
+.topbar{background:var(--pri);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:3px solid var(--pri2)}
+.topbar b{font-size:1.15em}.nav-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.wrap{max-width:1000px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:#e2e8f0;border:1px solid #cbd5e1;border-radius:10px;padding:14px 8px;font:inherit;font-weight:800;cursor:pointer}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri2)}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:12px}
+.big{border-radius:14px;padding:18px;text-align:center;border:2px solid #94a3b8}
+.big .s{font-size:3em;font-weight:900;line-height:1}.big .o{font-size:1.15em;margin-top:6px;font-weight:700}.big .n{margin-top:2px;color:#334155}
+.hint{font-size:max(12px, .9em);color:#475569;margin:6px 0}.hide{display:none!important}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+button.b{background:#0284c7;color:#fff;border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:800;cursor:pointer}
+button.b.gr{background:#64748b}button.b.grn{background:#059669}button.b.red{background:#e11d48}button.b:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:12px;border:1px solid #94a3b8;border-radius:10px;font:inherit;background:#fff}
+label.l{display:block;font-weight:800;font-size:max(12px, .9em);margin:10px 0 4px}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:800;font-size:max(12px, 0.86em)}
+.pill.g{background:#d1fae5;color:#065f46}.pill.y{background:#fef3c7;color:#92400e}.pill.r{background:#fee2e2;color:#991b1b}.pill.x{background:#e2e8f0;color:#475569}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{text-align:center;font-weight:800;font-size:max(12px, 0.86em);color:#475569;padding:4px 0}
+.cal .d{border:1px solid #cbd5e1;border-radius:8px;min-height:62px;padding:3px;text-align:center;background:#fff;cursor:pointer}
+.cal .d small{display:block;font-size:max(12px, 0.86em);color:#475569;text-align:left}.cal .d b{display:block;font-size:1.25em;line-height:1.1}
+.cal .d.fe small{color:#b91c1c;font-weight:800}.cal .d.oggi{outline:3px solid var(--pri)}.cal .d.sel{outline:3px solid #f59e0b}
+.ch{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e8f0;padding:7px 2px}
+.mese{font-size:1.3em;font-weight:900;text-transform:capitalize;text-align:center;flex:1}
+</style>
+<link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+<div class="topbar"><b>📅 I miei turni</b><div style="display:flex;gap:8px;align-items:center"><span id="opBadge" style="font-weight:700;background:rgba(255,255,255,.2);padding:6px 12px;border-radius:6px">👤 -</span><a class="nav-btn" href="index.html" style="text-decoration:none">🏠 Home</a></div></div>
+<div class="wrap">
+  <div class="tabs"><button data-t="oggi" class="on">Oggi</button><button data-t="mese">Il mio mese</button><button data-t="rich">Richieste</button></div>
+  <div id="msg" class="card hide"></div>
+  <div id="p-oggi"></div><div id="p-mese" class="hide"></div><div id="p-rich" class="hide"></div>
+</div>
+<div id="toast" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 20px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:99;max-width:92vw"></div>
+<script src="turni_core.js"></script>
+<script src="timbrature_core.js"></script>
+<script src="turni_rtdb.js"></script>
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+</script>
+<script type="module">
+/* «I miei turni» portato dal tablet di Villa Silvana: dati nel database di Ponte D'Oro (turni_rtdb.js). */
+const { db, collection, doc, getDoc, setDoc, addDoc, onSnapshot, query, where } = window.TurniDB;
+await new Promise(res => { firebase.auth().onAuthStateChanged(x => { if (x && !x.isAnonymous) res(); }); });
+
+/* ===== I miei turni (tablet) =====
+   Legge i turni pubblicati (turni_mesi) e le impostazioni (turni_config); l'operatore vede il proprio turno, chi c'e' in servizio e
+   puo' chiedere ferie, permessi o scambi di turno (turni_richieste): le decide la Direzione dal desktop. */
+const T = window.NVSTurni;
+const S = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const lc = s => String(s || '').trim().toLowerCase();
+const isoLocal = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const today = () => isoLocal(new Date());
+const fd = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const stampTxt = () => { const n = new Date(); return n.toLocaleDateString('it-IT') + ' alle ' + n.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.opacity = 0; }, 4200); };
+const aggiungi = (iso, n) => { const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8) + n); return isoLocal(d); };
+
+let cfg = T.configBase(), mesi = {}, prof = null, persona = null, mie = [], tab = 'oggi', ymVis = today().slice(0, 7), selGiorno = today(), form = null;
+const mergeCfg = d => { const b = T.configBase(); if (!d) return b; return { sigle: d.sigle && d.sigle.length ? d.sigle : b.sigle, gruppi: d.gruppi && d.gruppi.length ? d.gruppi : b.gruppi, coperture: d.coperture || b.coperture, regole: Object.assign({}, b.regole, d.regole || {}), festiviExtra: d.festiviExtra || [], persone: d.persone || [] }; };
+const pubblicato = ym => mesi[ym] && mesi[ym].stato === 'pubblicato' ? mesi[ym] : null;
+
+/* ---- identita' ---- */
+async function chiSono() {
+  const o = window.TurniDB.operatore();
+  if (o && o.id !== undefined) prof = { opId: String(o.id), name: window.TurniDB.nomeOp(o) };
+  if (!prof) { msg('Non riesco a riconoscere il tuo profilo: rientra con il PIN.'); return; }
+  aggancia(); ascoltaRichieste(); ascoltaTimbrature(); drawAll();
+}
+/* ---- le mie timbrature (timbratrice all'ingresso) ---- */
+let mieTimbr = null;
+function ascoltaTimbrature() {
+  try { firebase.database().ref('timbrature').orderByChild('operatore_id').equalTo(prof.opId).on('value', s => { mieTimbr = window.TimbratureCore.elenco(s.val()); drawAll(); }, () => { mieTimbr = null; }); } catch (e) { }
+}
+function htmlTimbrature() {
+  if (!mieTimbr) return '';
+  const TCx = window.TimbratureCore, g = TCx.giorni(mieTimbr, prof.opId), t = today(), ym = t.slice(0, 7);
+  const giorniMese = Object.keys(g).filter(d => d.startsWith(ym)).sort().reverse();
+  const tot = giorniMese.reduce((n, d) => n + g[d].minuti, 0);
+  const riga = d => { const r = g[d]; return '<div class="ch"><span><b>' + E(chiaro(d)) + '</b> ' + E([r.e1 && ('➜ ' + r.e1), r.u1 && ('⇥ ' + r.u1), r.e2 && ('➜ ' + r.e2), r.u2 && ('⇥ ' + r.u2)].filter(Boolean).join('  ')) + (r.aperta && d < t ? ' <small style="color:#b91c1c">uscita mancante</small>' : '') + '</span><span>' + (r.minuti ? E(TCx.oreTesto(r.minuti)) : (r.aperta ? 'in servizio' : '')) + '</span></div>'; };
+  return '<div class="card"><b>🕘 Le mie timbrature</b>' + (giorniMese.length ? giorniMese.slice(0, 7).map(riga).join('') + '<div class="hint" style="margin-top:6px">Ore timbrate in ' + E(T.etichettaMese(ym)) + ': <b>' + E(TCx.oreTesto(tot)) + '</b> in ' + giorniMese.length + ' giorni. Per correzioni rivolgiti all\'Amministrazione.</div>' : '<div class="hint">Nessuna timbratura questo mese.</div>') + '</div>';
+}
+function aggancia() { persona = prof && (cfg.persone.find(p => p.opId === prof.opId) || cfg.persone.find(p => lc(p.nome) === lc(prof.name) || lc(p.nomeRegistro) === lc(prof.name))) || null; }
+function msg(t) { const m = $('msg'); m.innerHTML = t; m.classList.toggle('hide', !t); }
+
+/* ---- dati ---- */
+onSnapshot(doc(db, 'turni_config', 'main'), s => { cfg = mergeCfg(s.exists() ? s.data() : null); aggancia(); drawAll(); }, e => toast('❌ Impostazioni dei turni non leggibili'));
+const aperti = {};
+function seguiMese(ym) { if (aperti[ym]) return; aperti[ym] = 1; onSnapshot(doc(db, 'turni_mesi', ym), s => { mesi[ym] = s.exists() ? s.data() : null; drawAll(); }, e => { mesi[ym] = null; }); }
+function seguiMesi() { const t = today().slice(0, 7); [T.meseMenoUno(t), t, T.mesePiuUno(t), T.mesePiuUno(T.mesePiuUno(t)), ymVis, T.mesePiuUno(ymVis), T.meseMenoUno(ymVis)].forEach(seguiMese); }
+function ascoltaRichieste() { onSnapshot(query(collection(db, 'turni_richieste'), where('opId', '==', prof.opId)), s => { mie = s.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => r.opId === prof.opId).sort((a, b) => (b.ts || 0) - (a.ts || 0)); if (tab === 'rich') drawRich(); }, e => console.warn('richieste non leggibili')); }
+
+/* ---- schede ---- */
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; tab = b.dataset.t; form = null; drawAll(); });
+function drawAll() {
+  seguiMesi();
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  ['oggi', 'mese', 'rich'].forEach(k => $('p-' + k).classList.toggle('hide', k !== tab));
+  $('opBadge').textContent = '👤 ' + ((window.TurniDB.nomeOp(window.TurniDB.operatore())) || '-');
+  if (prof && !persona) msg('Non risulti collegato a una riga dei turni. Chiedi alla Direzione di collegarti in <b>Turni → Impostazioni → Persone</b> (dal computer).'); else if (prof) msg('');
+  if (tab === 'oggi') drawOggi(); else if (tab === 'mese') drawMese(); else drawRich();
+}
+const sigDi = (p, ym, d) => { const m = pubblicato(ym); return m ? T.cellaDi(m.celle || {}, p.id, d) : ''; };
+const infoSigla = (p, s) => { const def = s ? T.trovaSigla(cfg.sigle, s, p.gruppo) : null; return { def, colore: def ? (def.colore || '#fff') : (s ? '#fff7ed' : '#fff'), nome: def ? def.nome : (s ? 'Sigla ' + s : ''), orario: def ? (def.orario || '').replace(/\//g, ' · ') : '' }; };
+function chiaro(iso) { const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8)); return T.DOW[d.getDay()] + ' ' + (+iso.slice(8)) + '/' + iso.slice(5, 7); }
+
+/* ================= OGGI ================= */
+function drawOggi() {
+  const t = today(), ym = t.slice(0, 7); let h = '';
+  if (!pubblicato(ym)) h += '<div class="card hint">Il mese di ' + E(T.etichettaMese(ym)) + ' non è ancora stato pubblicato dalla Direzione.</div>';
+  if (persona) {
+    const giorni = [0, 1, 2, 3].map(n => aggiungi(t, n));
+    const x = giorni.map(g => ({ g, s: sigDi(persona, g.slice(0, 7), +g.slice(8)) }));
+    const a = infoSigla(persona, x[0].s);
+    h += '<div class="card"><b>Il tuo turno di oggi — ' + E(chiaro(t)) + '</b><div class="big" style="background:' + E(a.colore) + '"><div class="s">' + E(x[0].s || '—') + '</div><div class="o">' + E(a.orario) + '</div><div class="n">' + E(a.nome || (pubblicato(ym) ? 'Nessun turno scritto' : '')) + '</div></div>';
+    h += '<div style="margin-top:10px"><b>Prossimi giorni</b>' + x.slice(1).map(y => { const i = infoSigla(persona, y.s); return '<div class="ch"><span>' + E(chiaro(y.g)) + '</span><span><b style="background:' + E(i.colore) + ';padding:2px 10px;border-radius:8px">' + E(y.s || '—') + '</b> ' + E(i.orario) + '</span></div>'; }).join('') + '</div></div>';
+  }
+  /* chi c'e' oggi */
+  const dd = +t.slice(8); let c = '';
+  cfg.gruppi.forEach(gr => {
+    if (gr.id === 'FISSI') return;
+    const per = {}; cfg.persone.filter(p => p.gruppo === gr.id && p.attivo !== false).forEach(p => { const s = sigDi(p, ym, dd), def = s ? T.trovaSigla(cfg.sigle, s, p.gruppo) : null; if (def && def.tipo === 'lavoro') (per[s] = per[s] || []).push(p.nome); });
+    const k = Object.keys(per); if (!k.length) return;
+    c += '<div style="margin-top:8px"><b>' + E(gr.nome) + '</b>' + k.map(s => { const i = infoSigla({ gruppo: gr.id }, s); return '<div class="ch"><span><b style="background:' + E(i.colore) + ';padding:2px 9px;border-radius:8px">' + E(s) + '</b> <small>' + E(i.orario) + '</small></span><span style="text-align:right">' + per[s].map(E).join(', ') + '</span></div>'; }).join('') + '</div>';
+  });
+  h += '<div class="card"><b>👥 Chi è in servizio oggi</b>' + (c || '<div class="hint">Nessun turno pubblicato per oggi.</div>') + '</div>';
+  h += htmlTimbrature();
+  $('p-oggi').innerHTML = h;
+}
+
+/* ================= IL MIO MESE ================= */
+function drawMese() {
+  const info = T.meseInfo(ymVis, cfg.festiviExtra), pub = pubblicato(ymVis), t = today();
+  let h = '<div class="card"><div class="row"><button class="b gr" id="mPrec">◀</button><div class="mese">' + E(T.etichettaMese(ymVis)) + '</div><button class="b gr" id="mSucc">▶</button></div>';
+  if (!persona) { $('p-mese').innerHTML = h + '<div class="hint">Non risulti collegato a una riga dei turni.</div></div>'; bindMese(); return; }
+  if (!pub) { $('p-mese').innerHTML = h + '<div class="hint">Questo mese non è ancora stato pubblicato dalla Direzione.</div></div>'; bindMese(); return; }
+  const lead = (info.giorni[0].dow + 6) % 7;
+  h += '<div class="cal" style="margin-top:10px">' + ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => '<div class="h">' + NVS_esc(x) + '</div>').join('') + new Array(lead).fill('<div></div>').join('') + info.giorni.map(g => {
+    const s = T.cellaDi(pub.celle || {}, persona.id, g.d), i = infoSigla(persona, s);
+    return '<div class="d ' + (g.festivo ? 'fe ' : '') + (g.iso === t ? 'oggi ' : '') + (g.iso === selGiorno ? 'sel' : '') + '" data-g="' + NVS_esc(g.iso) + '" style="background:' + (s ? E(i.colore) : '#fff') + '"><small>' + NVS_esc(g.d) + '</small><b>' + E(s) + '</b></div>';
+  }).join('') + '</div>';
+  const c = T.conteggi(pub.celle || {}, persona, cfg.sigle, info);
+  h += '<div class="hint" style="margin-top:8px">Giorni di lavoro: <b>' + NVS_esc(c.lavorati) + '</b> · Notti: <b>' + NVS_esc(c.notti) + '</b> · Ore: <b>' + NVS_esc(c.oreConteggio) + '</b>' + (c.ferie ? ' · Ferie: <b>' + NVS_esc(c.ferie) + '</b>' : '') + '</div></div>';
+  /* dettaglio del giorno scelto */
+  if (selGiorno.slice(0, 7) === ymVis) {
+    const dd = +selGiorno.slice(8), s = T.cellaDi(pub.celle || {}, persona.id, dd), i = infoSigla(persona, s); let colleghi = '';
+    cfg.persone.filter(p => p.id !== persona.id && p.attivo !== false && p.gruppo !== 'FISSI').forEach(p => { const x = T.cellaDi(pub.celle || {}, p.id, dd), df = x ? T.trovaSigla(cfg.sigle, x, p.gruppo) : null; if (df && df.tipo === 'lavoro') colleghi += '<div class="ch"><span>' + E(p.nome) + '</span><span><b style="background:' + E(infoSigla(p, x).colore) + ';padding:2px 9px;border-radius:8px">' + E(x) + '</b> <small>' + E(df.orario) + '</small></span></div>'; });
+    h += '<div class="card"><b>' + E(chiaro(selGiorno)) + '</b> — tu: <b>' + E(s || 'nessun turno') + '</b> ' + E(i.nome) + ' ' + E(i.orario) + '<div style="margin-top:8px"><b>Chi lavora quel giorno</b>' + (colleghi || '<div class="hint">Nessun altro turno scritto.</div>') + '</div></div>';
+  }
+  $('p-mese').innerHTML = h; bindMese();
+}
+function bindMese() {
+  const pr = $('mPrec'), su = $('mSucc'); if (pr) pr.onclick = () => { ymVis = T.meseMenoUno(ymVis); drawAll(); }; if (su) su.onclick = () => { ymVis = T.mesePiuUno(ymVis); drawAll(); };
+}
+$('p-mese').addEventListener('click', e => { const d = e.target.closest('.d[data-g]'); if (!d) return; selGiorno = d.dataset.g; drawMese(); });
+
+/* ================= RICHIESTE ================= */
+const TIPI = { ferie: '🏖️ Ferie', permesso: '🕒 Permesso', scambio: '🔁 Scambio turno' };
+function drawRich() {
+  let h = '';
+  if (!persona) { $('p-rich').innerHTML = '<div class="card hint">Non risulti collegato a una riga dei turni: non puoi fare richieste.</div>'; return; }
+  if (!form) h += '<div class="card"><button class="b grn" id="bNuova" style="width:100%">➕ Nuova richiesta</button><div class="hint">Ferie, permesso o scambio di turno con un collega. La decide la Direzione: vedrai qui se è approvata.</div></div>';
+  else h += htmlForm();
+  h += '<div class="card"><b>Le mie richieste</b>' + (mie.length ? mie.map(r => '<div class="ch" style="align-items:center"><span>' + E(TIPI[r.tipo] || r.tipo) + (r.tipo === 'scambio' ? ' con ' + E(r.conNome || '') : '') + '<br><small>' + E((r.giorni || []).map(fd).join(', ')) + (r.note ? ' · ' + E(r.note) : '') + '</small>' + (r.motivo ? '<br><small>Motivo: ' + E(r.motivo) + '</small>' : '') + '</span><span style="text-align:right"><span class="pill ' + (r.stato === 'approvata' ? 'g' : r.stato === 'rifiutata' ? 'r' : r.stato === 'annullata' ? 'x' : 'y') + '">' + E(r.stato) + '</span>' + (r.stato === 'in attesa' ? '<br><button class="b red" data-an="' + E(r.id) + '" style="padding:6px 12px;margin-top:4px">Annulla</button>' : '') + '</span></div>').join('') : '<div class="hint">Nessuna richiesta.</div>') + '</div>';
+  $('p-rich').innerHTML = h;
+}
+function htmlForm() {
+  const f = form, t = today();
+  let h = '<div class="card"><b>Nuova richiesta</b><label class="l">Che cosa chiedi?</label><select id="fTipo"><option value="ferie">Ferie</option><option value="permesso">Permesso</option><option value="scambio">Scambio turno con un collega</option></select>';
+  if (f.tipo === 'scambio') {
+    const col = cfg.persone.filter(p => p.gruppo === persona.gruppo && p.id !== persona.id && p.attivo !== false);
+    h += '<label class="l">Con quale collega?</label><select id="fCol"><option value="">— scegli —</option>' + col.map(p => '<option value="' + E(p.id) + '"' + (p.id === f.col ? ' selected' : '') + '>' + E(p.nome) + '</option>').join('') + '</select>' +
+      '<label class="l">Il giorno in cui vuoi essere sostituito</label><input type="date" id="fG1" min="' + NVS_esc(t) + '" value="' + E(f.g1 || '') + '">' +
+      '<label class="l">Il giorno in cui lavori al suo posto (facoltativo)</label><input type="date" id="fG2" min="' + NVS_esc(t) + '" value="' + E(f.g2 || '') + '">';
+  } else h += '<label class="l">Dal giorno</label><input type="date" id="fDal" min="' + NVS_esc(t) + '" value="' + E(f.dal || '') + '"><label class="l">Al giorno (se è un solo giorno, lascia vuoto)</label><input type="date" id="fAl" min="' + NVS_esc(t) + '" value="' + E(f.al || '') + '">';
+  h += '<label class="l">Nota (facoltativa)</label><input type="text" id="fNota" maxlength="200" value="' + E(f.nota || '') + '"><div id="fErr" class="hint" style="color:#9f1239;font-weight:800"></div><div class="row" style="margin-top:8px"><button class="b gr" id="fNo">Annulla</button><span class="sp"></span><button class="b grn" id="fSi">Invia la richiesta</button></div></div>';
+  return h.replace('<option value="' + f.tipo + '">', '<option value="' + f.tipo + '" selected>');
+}
+function leggiForm() { const g = id => ($(id) || {}).value || ''; form = { tipo: g('fTipo') || form.tipo, col: g('fCol'), g1: g('fG1'), g2: g('fG2'), dal: g('fDal'), al: g('fAl'), nota: g('fNota') }; }
+$('p-rich').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'bNuova') { form = { tipo: 'ferie' }; drawRich(); }
+  else if (b.id === 'fNo') { form = null; drawRich(); }
+  else if (b.dataset.an) {
+    const r = mie.find(x => x.id === b.dataset.an); if (!r || r.stato !== 'in attesa') return; if (!confirm('Annullo la richiesta?')) return;
+    try { await setDoc(doc(db, 'turni_richieste', r.id), Object.assign({}, (({ id, ...resto }) => resto)(r), { stato: 'annullata', annullataTs: Date.now() })); toast('Richiesta annullata.'); } catch (x) { toast('❌ ' + (x.message || x)); }
+  } else if (b.id === 'fSi') {
+    leggiForm(); const err = m => { const el = $('fErr'); if (el) el.textContent = m; }, t = today(), f = form; let giorni = [], extra = {};
+    if (f.tipo === 'scambio') {
+      if (!f.col) return err('Scegli il collega.'); if (!f.g1) return err('Scegli il giorno in cui vuoi essere sostituito.');
+      giorni = [f.g1]; if (f.g2) giorni.push(f.g2); if (giorni.some(g => g < t)) return err('I giorni devono essere da oggi in avanti.');
+      if (f.g2 && f.g2 === f.g1) return err('I due giorni devono essere diversi.');
+      const c = cfg.persone.find(p => p.id === f.col); extra = { conPersonaId: f.col, conNome: c ? c.nome : '' };
+      const mioG1 = sigDi(persona, f.g1.slice(0, 7), +f.g1.slice(8)); const def = mioG1 && T.trovaSigla(cfg.sigle, mioG1, persona.gruppo);
+      if (!def || def.tipo !== 'lavoro') return err('Il ' + fd(f.g1) + ' non hai un turno da cedere (o il mese non è pubblicato).');
+    } else {
+      if (!f.dal) return err('Scegli il giorno.'); const al = f.al || f.dal; if (al < f.dal) return err('Il giorno finale è prima di quello iniziale.'); if (f.dal < t) return err('Il giorno deve essere da oggi in avanti.');
+      let g = f.dal; while (g <= al && giorni.length < 32) { giorni.push(g); g = aggiungi(g, 1); } if (giorni.length > 31) return err('Massimo 31 giorni per richiesta.');
+    }
+    b.disabled = true;
+    try {
+      await addDoc(collection(db, 'turni_richieste'), Object.assign({ opId: prof.opId, nome: prof.name, personaId: persona.id, tipo: f.tipo, giorni, note: (f.nota || '').trim(), stato: 'in attesa', ts: Date.now() }, extra));
+      try { await window.TurniDB.audit('TURNI_RICHIESTA_INVIATA', f.tipo + ' ' + giorni.map(fd).join(', ')); } catch (x) { }
+      form = null; toast('✅ Richiesta inviata alla Direzione.'); drawRich();
+    } catch (x) { b.disabled = false; err('Non inviata: ' + (x.message || x)); }
+  }
+});
+$('p-rich').addEventListener('change', e => { if (e.target.id === 'fTipo') { leggiForm(); form.tipo = e.target.value; drawRich(); } });
+
+document.getElementById('opBadge').textContent = '👤 ' + ((window.TurniDB.nomeOp(window.TurniDB.operatore())) || '-');
+drawAll(); chiSono();
+</script>
+</body>
+</html>

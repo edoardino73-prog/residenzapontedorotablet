@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Glicemia - Residenza Ponte D'Oro</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <script src="lib/chart-4.4.1.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root { --pri: #b45309; --pri2: #92400e; --bordo: #e2e8f0; --testo: #1e293b; --tenue: #64748b; --ipo: #dc2626; --iper: #dc2626; --att: #d97706; --ok: #15803d; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; background: #f8fafc; color: var(--testo); }
+        .pagina { max-width: 1280px; margin: 0 auto; padding: 16px; }
+        .testata { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .testata h2 { margin: 0; color: var(--pri2); font-size: 24px; }
+        .testata small { color: var(--tenue); }
+        .card { background: #fff; border: 1px solid var(--bordo); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+        .card h3 { margin: 0 0 12px; font-size: 18px; }
+        .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+        label { display: block; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; min-height: 48px; padding: 10px 12px; font-size: 17px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font-family: inherit; }
+        input:focus, select:focus { outline: 2px solid #f59e0b; border-color: #f59e0b; }
+        #gValore { font-size: 24px; font-weight: 800; text-align: center; }
+        .btn { min-height: 48px; padding: 10px 18px; border: 0; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-pri { background: var(--pri); color: #fff; }
+        .btn-scuro { background: #1e293b; color: #fff; }
+        .btn-chiaro { background: #fff; color: var(--testo); border: 1px solid #cbd5e1; }
+        .btn-seg { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .btn-seg.attivo { background: var(--pri); color: #fff; border-color: var(--pri); }
+        .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .periodo-lbl { font-weight: 800; font-size: 18px; min-width: 230px; text-align: center; }
+        .riepilogo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+        .kpi { background: #f8fafc; border: 1px solid var(--bordo); border-radius: 10px; padding: 10px; text-align: center; }
+        .kpi b { display: block; font-size: 24px; }
+        .kpi span { font-size: 12px; color: var(--tenue); }
+        .grafico { position: relative; height: 320px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border: 1px solid var(--bordo); padding: 6px 8px; text-align: center; vertical-align: top; }
+        th { background: #fef3c7; color: #78350f; font-size: 13px; }
+        td.giorno { text-align: left; white-space: nowrap; font-weight: 700; }
+        tr.festivo td.giorno { color: #b91c1c; }
+        .v { display: inline-block; padding: 2px 7px; border-radius: 6px; font-weight: 800; margin: 1px; }
+        .v small { font-weight: 500; color: var(--tenue); margin-left: 3px; }
+        .v.ipo { background: #fee2e2; color: var(--ipo); }
+        .v.iper { background: #fee2e2; color: var(--iper); }
+        .v.att { background: #ffedd5; color: #9a3412; }
+        .v.ok { background: #dcfce7; color: #166534; }
+        .legenda { font-size: 12px; color: var(--tenue); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+        .elenco td { text-align: left; }
+        .annullata { opacity: .5; text-decoration: line-through; }
+        .avviso { padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 10px; }
+        .avviso.rosso { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .vuoto { color: var(--tenue); text-align: center; padding: 20px; }
+        #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 700; display: none; z-index: 9999; }
+        .solo-stampa { display: none !important; }
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body { background: #fff; font-size: 11px; }
+            .no-print { display: none !important; }
+            .solo-stampa { display: block !important; }
+            span.solo-stampa { display: inline !important; }
+            div.solo-stampa[style*=flex] { display: flex !important; }
+            .pagina { max-width: none; padding: 0; }
+            .card { border: 0; box-shadow: none; padding: 0; margin-bottom: 8px; break-inside: avoid; }
+            .grafico { height: 230px; }
+            th, td { padding: 3px 4px; font-size: 10px; }
+            .v { padding: 0 3px; }
+            .tabella-card { break-before: page; }
+            th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .v { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        .gr-nasc { position: absolute !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        .gr-prog { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; font-size: 14px; color: var(--tenue); }
+        .gr-prog b { color: var(--testo); }
+        .gr-dataora { display: flex; gap: 6px; align-items: center; } .gr-dataora input { width: auto; } .gr-dataora label { margin: 0; font-size: 18px; }
+        .gr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .gr-chip { border: 2px solid var(--bordo); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 600; color: var(--testo); cursor: pointer; }
+        .gr-chip.fatto { background: #f0fdf4; border-color: #86efac; color: #166534; }
+        .gr-chip.sel { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+        .gr-chip .n { background: #dcfce7; color: #166534; border-radius: 999px; padding: 0 7px; margin-left: 4px; font-size: 12px; }
+        .gr-tit { font-size: 13px; font-weight: 700; color: var(--tenue); margin-bottom: 6px; }
+        .gr-mom { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .gr-mom button { border: 2px solid var(--bordo); background: #fff; border-radius: 12px; padding: 8px 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--testo); }
+        .gr-mom button span { display: block; font-size: 24px; line-height: 1.1; }
+        .gr-mom button.sel { border-color: var(--pri); background: #fffbeb; box-shadow: 0 0 0 3px rgba(180,83,9,.15); }
+        .gr-lay { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+        @media (max-width: 720px) { .gr-lay { grid-template-columns: 1fr; } }
+        .gr-tile { background: #fff; border: 2px solid #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); border-radius: 14px; padding: 14px; position: relative; }
+        .gr-tile.ok { background: #f0fdf4; border-color: #22c55e; } .gr-tile.att { background: #fffbeb; border-color: #f59e0b; } .gr-tile.ipo, .gr-tile.iper { background: #fef2f2; border-color: #ef4444; }
+        .gr-tile .ico { font-size: 30px; } .gr-tile .nm { font-weight: 700; font-size: 16px; margin-top: 4px; }
+        .gr-tile .vl { font-size: 46px; font-weight: 800; margin: 4px 0; font-variant-numeric: tabular-nums; } .gr-tile .vl small { font-size: 16px; color: var(--tenue); font-weight: 600; }
+        .gr-tile.ok .vl { color: #15803d; } .gr-tile.att .vl { color: #b45309; } .gr-tile.ipo .vl, .gr-tile.iper .vl { color: #b91c1c; }
+        .gr-tile .st { position: absolute; top: 12px; right: 14px; font-size: 22px; } .gr-tile .inf { font-size: 13px; color: var(--tenue); }
+        .gr-leg { font-size: 12px; color: var(--tenue); margin-top: 6px; }
+        .gr-reg { width: 100%; margin-top: 12px; padding: 14px; font-size: 17px; }
+        .gr-kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f8fafc; border: 1px solid var(--bordo); border-radius: 14px; padding: 10px; }
+        .gr-kp button { height: 58px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 24px; font-weight: 700; color: var(--testo); cursor: pointer; }
+        .gr-kp button:active { transform: scale(.96); background: #e2e8f0; }
+        .gr-kp .canc { grid-column: span 3; height: 46px; font-size: 16px; }
+    </style>
+</head>
+<body>
+<div class="pagina">
+    <div class="testata no-print">
+        <div><h2>💧 Glicemia (HGT)</h2><small>Più misurazioni al giorno · tabella e grafico mensile o quindicinale, stampabili</small></div>
+        <div class="barra"><a href="index.html" class="btn btn-scuro">🏠 Home</a></div>
+    </div>
+
+    <div class="solo-stampa" id="intestazioneStampa"></div>
+
+    <div class="card no-print">
+        <div class="gr-prog"><span>👥 Tocca l'ospite · <b id="grProg">—</b></span>
+            <span class="gr-dataora"><label>📅</label><input type="date" id="gData"><label>🕐</label><input type="time" id="gOra"></span></div>
+        <div class="gr-chips" id="grChips"></div>
+        <select id="gOspite" class="gr-nasc" aria-hidden="true" tabindex="-1"><option value="">-- Seleziona ospite --</option></select>
+        <div class="gr-tit">⏰ Momento della misurazione</div>
+        <div class="gr-mom" id="grMom"></div>
+        <select id="gMomento" class="gr-nasc" aria-hidden="true" tabindex="-1"></select>
+        <div class="gr-lay">
+            <div>
+                <div class="gr-tile" id="grTile"></div>
+                <div class="gr-leg">🟢 70–180 nella norma · 🟡 181–250 alta · 🔴 sotto 70 o sopra 250</div>
+                <label style="margin-top:12px;">📝 Note</label><input type="text" id="gNote" placeholder="es. ripetuta, avvisato il medico…">
+                <button class="btn btn-pri gr-reg" id="bRegistra">💾 Registra glicemia</button>
+            </div>
+            <div class="gr-kp" id="grKp"></div>
+        </div>
+        <input type="number" id="gValore" class="gr-nasc" aria-hidden="true" tabindex="-1">
+        <div id="gAvviso"></div>
+    </div>
+
+    <div class="card no-print">
+        <div class="barra" style="justify-content:space-between;">
+            <div class="barra">
+                <button class="btn btn-seg" data-vista="mese">📅 Mensile</button>
+                <button class="btn btn-seg" data-vista="quindicina">🗓️ Quindicinale</button>
+            </div>
+            <div class="barra">
+                <button class="btn btn-chiaro" id="bPrec">◀</button>
+                <span class="periodo-lbl" id="lblPeriodo"></span>
+                <button class="btn btn-chiaro" id="bSucc">▶</button>
+                <button class="btn btn-chiaro" id="bOggi">Oggi</button>
+            </div>
+            <button class="btn btn-scuro" id="bStampa">🖨️ Stampa</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📈 Andamento <small id="sottotitolo" style="font-weight:500;color:var(--tenue);font-size:14px;"></small></h3>
+        <div class="grafico"><canvas id="grafico"></canvas><img id="graficoImg" alt="" style="display:none;width:100%;height:100%;object-fit:contain;"></div>
+        <div class="riepilogo" id="riepilogo"></div>
+        <div class="legenda"><span>Intervalli: <b style="color:#dc2626">&lt; 70 ipoglicemia</b> · <b style="color:#166534">70–180 nella norma</b> · <b style="color:#9a3412">181–250 alta</b> · <b style="color:#dc2626">&gt; 250 molto alta</b></span><span>Le soglie sono indicative: valgono quelle indicate dal medico per l'ospite.</span></div>
+    </div>
+
+    <div class="card tabella-card">
+        <h3>📋 Tabella del periodo <span class="solo-stampa" id="tabStampaOsp" style="display:inline;font-weight:500;"></span></h3>
+        <div style="overflow-x:auto;"><table id="tabella"></table></div>
+        <div class="solo-stampa" style="margin-top:14px;font-size:12px;display:flex;justify-content:space-between;"><span>Valori in mg/dl; accanto a ogni valore l'ora della misurazione.</span><span>Firma del responsabile: ______________________________</span></div>
+    </div>
+
+    <div class="card no-print">
+        <h3>🧾 Registrazioni del periodo <small style="font-weight:500;color:var(--tenue);font-size:14px;">(per correggere: annulla e registra di nuovo)</small></h3>
+        <div style="overflow-x:auto;"><table class="elenco" id="elenco"></table></div>
+    </div>
+</div>
+<div id="toast" class="no-print"></div>
+
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+
+(function () {
+    'use strict';
+    const db = firebase.database();
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const MOMENTI = [
+        { k: 'digiuno', l: 'Digiuno / mattino' }, { k: 'pre_pranzo', l: 'Prima di pranzo' }, { k: 'post_pranzo', l: 'Dopo pranzo' },
+        { k: 'pre_cena', l: 'Prima di cena' }, { k: 'post_cena', l: 'Dopo cena' }, { k: 'notte', l: 'Notte / bed-time' }, { k: 'altro', l: 'Altro (al bisogno)' }
+    ];
+    const MOM_BREVE = { digiuno: 'Digiuno', pre_pranzo: 'Pre pranzo', post_pranzo: 'Post pranzo', pre_cena: 'Pre cena', post_cena: 'Post cena', notte: 'Notte', altro: 'Altro' };
+    const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+    const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+    const pad = n => String(n).padStart(2, '0');
+    const isoData = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const fData = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || ''); };
+    const fascia = v => v < 70 ? 'ipo' : v > 250 ? 'iper' : v > 180 ? 'att' : 'ok';
+    const operatore = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null') || {}; } catch (e) { return {}; } };
+    const nomeOp = o => ((o.nome || '') + ' ' + (o.cognome || '')).trim();
+    const gestione = () => !!(window.AuthCore && AuthCore.eGestione && AuthCore.eGestione(operatore().incarico || ''));
+    function toast(t) { const x = $('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(x._t); x._t = setTimeout(() => x.style.display = 'none', 3000); }
+    function momentoDaOra(hhmm) {
+        const [h, m] = String(hhmm || '').split(':').map(Number); const t = (h || 0) * 60 + (m || 0);
+        if (t < 5 * 60) return 'notte'; if (t < 10 * 60 + 30) return 'digiuno'; if (t < 12 * 60) return 'pre_pranzo'; if (t < 16 * 60) return 'post_pranzo';
+        if (t < 19 * 60 + 30) return 'pre_cena'; if (t < 21 * 60 + 30) return 'post_cena'; return 'notte';
+    }
+
+    let ospiti = [], misure = {}, legacy = [], vista = 'mese', rif = new Date(), grafico = null;
+    try { const v = sessionStorage.getItem('pd_glic_vista'); if (v) vista = v; } catch (e) { }
+
+    $('gMomento').innerHTML = MOMENTI.map(m => `<option value="${m.k}">${m.l}</option>`).join('');
+    function adesso() { const d = new Date(); $('gData').value = isoData(d); $('gOra').value = pad(d.getHours()) + ':' + pad(d.getMinutes()); $('gMomento').value = momentoDaOra($('gOra').value); }
+    adesso();
+    $('gOra').addEventListener('change', () => { $('gMomento').value = momentoDaOra($('gOra').value); });
+
+    /* ---- periodo ---- */
+    function periodo() {
+        const y = rif.getFullYear(), m = rif.getMonth(), ultimo = new Date(y, m + 1, 0).getDate();
+        if (vista === 'mese') return { da: new Date(y, m, 1), a: new Date(y, m, ultimo), etichetta: MESI[m] + ' ' + y };
+        const prima = rif.getDate() <= 15;
+        return prima ? { da: new Date(y, m, 1), a: new Date(y, m, 15), etichetta: '1–15 ' + MESI[m] + ' ' + y } : { da: new Date(y, m, 16), a: new Date(y, m, ultimo), etichetta: '16–' + ultimo + ' ' + MESI[m] + ' ' + y };
+    }
+    function sposta(dir) {
+        if (vista === 'mese') rif = new Date(rif.getFullYear(), rif.getMonth() + dir, 1);
+        else { const p = periodo(); rif = dir > 0 ? new Date(p.a.getFullYear(), p.a.getMonth(), p.a.getDate() + 1) : new Date(p.da.getFullYear(), p.da.getMonth(), p.da.getDate() - 1); }
+        disegna();
+    }
+    document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { vista = b.dataset.vista; try { sessionStorage.setItem('pd_glic_vista', vista); } catch (e) { } disegna(); });
+    $('bPrec').onclick = () => sposta(-1); $('bSucc').onclick = () => sposta(1); $('bOggi').onclick = () => { rif = new Date(); disegna(); };
+
+    /* ---- dati ---- */
+    function righePeriodo() {
+        const id = $('gOspite').value; if (!id) return [];
+        const p = periodo(), da = isoData(p.da), a = isoData(p.a);
+        const nuove = Object.values(misure).filter(r => r && String(r.ospite_id) === id && r.data >= da && r.data <= a);
+        const vecchie = legacy.filter(r => String(r.ospite_id) === id && r.data >= da && r.data <= a);
+        return nuove.concat(vecchie).sort((x, y) => (x.data + (x.ora || '')).localeCompare(y.data + (y.ora || '')));
+    }
+
+    window.__glicStato = () => ({ ospiti, misure, legacy, fascia, momentoDaOra, MOM_BREVE });
+    function disegna() {
+        try { window.glicRi && window.glicRi(); } catch (e) { console.warn(e); }
+        document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('attivo', b.dataset.vista === vista));
+        const p = periodo(); $('lblPeriodo').textContent = p.etichetta;
+        const id = $('gOspite').value, osp = ospiti.find(o => String(o.id) === id);
+        $('tabStampaOsp').textContent = osp ? '— ' + osp.nome + ' · ' + p.etichetta : '';
+        $('sottotitolo').textContent = osp ? '— ' + osp.nome + ' · ' + p.etichetta : '— seleziona un ospite';
+        $('intestazioneStampa').innerHTML = osp ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #92400e;padding-bottom:6px;margin-bottom:8px;"><div><div style="font-size:16px;font-weight:800;">Residenza Ponte D'Oro – Monitoraggio glicemia (HGT)</div><div style="font-size:13px;">Ospite: <b>${E(osp.nome)}</b>${osp.dob ? ' · nato/a il ' + E(fData(osp.dob)) : ''}</div></div><div style="font-size:13px;text-align:right;">Periodo: <b>${E(p.etichetta)}</b><br>Stampato il ${new Date().toLocaleDateString('it-IT')}</div></div>` : '';
+        const tutte = righePeriodo(), valide = tutte.filter(r => !r.annullata && isFinite(+r.valore));
+        disegnaRiepilogo(valide); disegnaGrafico(valide, p); disegnaTabella(valide, p); disegnaElenco(tutte);
+    }
+    function disegnaRiepilogo(v) {
+        if (!$('gOspite').value) { $('riepilogo').innerHTML = ''; return; }
+        const n = v.length, val = v.map(r => +r.valore), media = n ? Math.round(val.reduce((a, b) => a + b, 0) / n) : '–';
+        const k = (t, l, c) => `<div class="kpi"><b style="color:${c || 'inherit'}">${t}</b><span>${l}</span></div>`;
+        $('riepilogo').innerHTML = k(n, 'misurazioni') + k(media, 'media mg/dl') + k(n ? Math.min(...val) : '–', 'minimo') + k(n ? Math.max(...val) : '–', 'massimo')
+            + k(val.filter(x => x < 70).length, 'sotto 70', '#dc2626') + k(val.filter(x => x > 180 && x <= 250).length, 'tra 181 e 250', '#9a3412') + k(val.filter(x => x > 250).length, 'sopra 250', '#dc2626');
+    }
+    function disegnaGrafico(v, p) {
+        const etich = v.map(r => fData(r.data).slice(0, 5) + ' ' + (r.ora || '')), dati = v.map(r => +r.valore);
+        const colori = dati.map(x => ({ ipo: '#dc2626', iper: '#dc2626', att: '#d97706', ok: '#16a34a' })[fascia(x)]);
+        const linea = (val, col, lab) => ({ label: lab, data: etich.map(() => val), borderColor: col, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false });
+        const cfg = {
+            type: 'line',
+            data: { labels: etich, datasets: [
+                { label: 'Glicemia (mg/dl)', data: dati, borderColor: '#b45309', backgroundColor: 'rgba(180,83,9,.12)', pointBackgroundColor: colori, pointBorderColor: colori, pointRadius: 5, borderWidth: 2.5, tension: .25, fill: true },
+                linea(70, '#dc2626', 'Soglia 70'), linea(180, '#d97706', 'Soglia 180'), linea(250, '#991b1b', 'Soglia 250')] },
+            options: { responsive: true, maintainAspectRatio: false, animation: false,
+                plugins: { legend: { labels: { boxWidth: 14 } }, tooltip: { callbacks: { afterLabel: c => c.datasetIndex === 0 ? (MOM_BREVE[v[c.dataIndex].momento] || '') : '' } } },
+                scales: { y: { suggestedMin: 50, suggestedMax: 300, title: { display: true, text: 'mg/dl' } }, x: { ticks: { maxRotation: 60, autoSkip: true, maxTicksLimit: 31 } } } }
+        };
+        if (typeof Chart === 'undefined') return;
+        if (grafico) grafico.destroy();
+        grafico = new Chart($('grafico').getContext('2d'), cfg);
+    }
+    function disegnaTabella(v, p) {
+        if (!$('gOspite').value) { $('tabella').innerHTML = '<tr><td class="vuoto">Seleziona un ospite.</td></tr>'; return; }
+        const perGiorno = {}; v.forEach(r => { const g = perGiorno[r.data] = perGiorno[r.data] || {}; (g[r.momento || momentoDaOra(r.ora)] = g[r.momento || momentoDaOra(r.ora)] || []).push(r); });
+        let h = '<thead><tr><th style="text-align:left">Giorno</th>' + MOMENTI.map(m => `<th>${MOM_BREVE[m.k]}</th>`).join('') + '<th>Media</th></tr></thead><tbody>';
+        for (let d = new Date(p.da); d <= p.a; d.setDate(d.getDate() + 1)) {
+            const k = isoData(d), g = perGiorno[k] || {}, tutte = [].concat(...Object.values(g)).map(r => +r.valore);
+            h += `<tr class="${d.getDay() === 0 ? 'festivo' : ''}"><td class="giorno">${GG[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</td>`
+                + MOMENTI.map(m => '<td>' + (g[m.k] || []).map(r => `<span class="v ${fascia(+r.valore)}" title="${E((r.operatore || '') + (r.note ? ' – ' + r.note : ''))}">${E(r.valore)}<small>${E(r.ora || '')}</small></span>`).join('') + '</td>').join('')
+                + `<td><b>${tutte.length ? Math.round(tutte.reduce((a, b) => a + b, 0) / tutte.length) : ''}</b></td></tr>`;
+        }
+        $('tabella').innerHTML = h + '</tbody>';
+    }
+    function disegnaElenco(t) {
+        if (!$('gOspite').value) { $('elenco').innerHTML = ''; return; }
+        if (!t.length) { $('elenco').innerHTML = '<tr><td class="vuoto">Nessuna misurazione nel periodo.</td></tr>'; return; }
+        const io = operatore();
+        $('elenco').innerHTML = '<thead><tr><th>Data e ora</th><th>Momento</th><th>Valore</th><th>Note</th><th>Operatore</th><th></th></tr></thead><tbody>' + t.slice().reverse().map(r => {
+            const puo = !r.legacy && !r.annullata && (gestione() || String(r.operatore_id) === String(io.id));
+            return `<tr class="${r.annullata ? 'annullata' : ''}"><td>${fData(r.data)} ${E(r.ora || '')}</td><td>${E(MOM_BREVE[r.momento] || (r.legacy ? 'dal registro parametri' : ''))}</td><td><span class="v ${fascia(+r.valore)}">${E(r.valore)}</span></td><td>${E(r.note || '')}${r.annullata ? '<br><small>Annullata: ' + E(r.motivo_annullamento || '') + '</small>' : ''}</td><td>${E(r.operatore || '')}</td><td>${puo ? `<button class="btn btn-chiaro" data-annulla="${E(r.id)}" style="min-height:38px;padding:6px 10px;font-size:14px;">Annulla</button>` : ''}</td></tr>`;
+        }).join('') + '</tbody>';
+    }
+
+    $('elenco').addEventListener('click', async e => {
+        const b = e.target.closest('[data-annulla]'); if (!b) return;
+        const r = misure[b.dataset.annulla]; if (!r) return;
+        const motivo = prompt('Motivo dell\'annullamento (es. valore errato, ospite sbagliato):'); if (!motivo || !motivo.trim()) return;
+        const o = operatore();
+        try {
+            await db.ref('gestionale_db/glicemie/' + r.id).update({ annullata: true, motivo_annullamento: motivo.trim(), annullata_da: nomeOp(o), annullata_il: new Date().toISOString() });
+            audit('ANNULLAMENTO', `Glicemia ${r.valore} mg/dl del ${fData(r.data)} ${r.ora} annullata: ${motivo.trim()}`, r.ospite_id, r.ospite_nome);
+            toast('Misurazione annullata.');
+        } catch (x) { alert('Non riuscito: ' + (x.message || x)); }
+    });
+
+    function audit(tipo, det, ospId, ospNome) {
+        const o = operatore(), id = Date.now() + Math.floor(Math.random() * 1000);
+        return db.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: o.id || 'NON_ID', operatore_nome: nomeOp(o) + ' [' + (o.incarico || '-') + ']',
+            ospite_id: ospId || '-', ospite_nome: ospNome || '-', tipo_operazione: tipo, modulo: 'GLICEMIA', dettaglio: String(det).slice(0, 900) }).catch(() => { });
+    }
+
+    $('bRegistra').onclick = async () => {
+        const id = $('gOspite').value, osp = ospiti.find(o => String(o.id) === id), v = parseInt($('gValore').value, 10);
+        const data = $('gData').value, ora = $('gOra').value;
+        if (!osp) return alert('Seleziona l\'ospite.');
+        if (!data || !ora) return alert('Indica data e ora della misurazione.');
+        if (!isFinite(v) || v < 20 || v > 600) return alert('Valore non valido: inserisci la glicemia in mg/dl (tra 20 e 600).');
+        if (data > isoData(new Date())) return alert('La data non può essere nel futuro.');
+        const doppia = Object.values(misure).find(r => !r.annullata && String(r.ospite_id) === id && r.data === data && r.ora === ora);
+        if (doppia && !confirm(`C'è già una misurazione alle ${ora} di questo giorno (${doppia.valore} mg/dl). Registrare comunque?`)) return;
+        const o = operatore(), nid = 'g' + Date.now() + Math.floor(Math.random() * 1000);
+        const rec = { id: nid, ospite_id: id, ospite_nome: osp.nome, data, ora, momento: $('gMomento').value, valore: v, note: $('gNote').value.trim(),
+            operatore: nomeOp(o) || 'Operatore', operatore_id: o.id || '', registrata_il: new Date().toISOString() };
+        const b = $('bRegistra'); b.disabled = true;
+        try {
+            await db.ref('gestionale_db/glicemie/' + nid).set(rec);
+            audit('INSERIMENTO', `Glicemia ${v} mg/dl (${MOM_BREVE[rec.momento]}) ${fData(data)} ${ora}`, id, osp.nome);
+            $('gValore').value = ''; $('gNote').value = '';
+            const f = fascia(v);
+            $('gAvviso').innerHTML = f === 'ipo' || f === 'iper' ? `<div class="avviso rosso">⚠️ Valore ${v} mg/dl ${f === 'ipo' ? 'BASSO (ipoglicemia)' : 'MOLTO ALTO'}: segui le indicazioni del medico / del protocollo della struttura e annota cosa è stato fatto.</div>` : '';
+            toast('💧 Glicemia registrata: ' + v + ' mg/dl');
+            if (data < isoData(periodo().da) || data > isoData(periodo().a)) { const [yy, mm, dd] = data.split('-').map(Number); rif = new Date(yy, mm - 1, dd); }
+            disegna();
+        } catch (x) { alert('Salvataggio non riuscito: ' + (x.message || x)); }
+        finally { b.disabled = false; }
+    };
+
+    $('gOspite').addEventListener('change', () => { try { sessionStorage.setItem('pd_glic_ospite', $('gOspite').value); } catch (e) { } disegna(); });
+
+    /* Stampa: il grafico diventa un'immagine (si stampa sempre bene) */
+    function primaDiStampare() { if (!grafico) return; try { $('graficoImg').src = grafico.toBase64Image(); $('graficoImg').style.display = 'block'; $('grafico').style.display = 'none'; } catch (e) { } }
+    function dopoLaStampa() { $('graficoImg').style.display = 'none'; $('grafico').style.display = 'block'; }
+    window.addEventListener('beforeprint', primaDiStampare); window.addEventListener('afterprint', dopoLaStampa);
+    $('bStampa').onclick = () => { if (!$('gOspite').value) return alert('Seleziona prima l\'ospite.'); primaDiStampare(); setTimeout(() => { window.print(); }, 150); };
+
+    const forceArray = v => !v ? [] : Array.isArray(v) ? v.filter(Boolean) : Object.values(v).filter(Boolean);
+    firebase.auth().onAuthStateChanged(user => {
+        if (!user || user.isAnonymous) return;
+        db.ref('gestionale_db/ospiti').on('value', s => {
+            ospiti = forceArray(s.val()).filter(o => o.fine_servizio !== true && o.nome).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+            const sel = $('gOspite'), prima = sel.value || (() => { try { return new URLSearchParams(location.search).get('ospite') || sessionStorage.getItem('pd_glic_ospite') || ''; } catch (e) { return ''; } })();
+            sel.innerHTML = '<option value="">-- Seleziona ospite --</option>' + ospiti.map(o => `<option value="${E(o.id)}">${E(o.nome)}</option>`).join('');
+            if (prima && ospiti.some(o => String(o.id) === String(prima))) sel.value = prima;
+            disegna();
+        });
+        db.ref('gestionale_db/glicemie').on('value', s => { misure = s.val() || {}; disegna(); });
+        /* glicemie registrate in passato insieme ai parametri vitali: si vedono qui in sola lettura */
+        db.ref('gestionale_db/parametri').once('value').then(s => {
+            legacy = forceArray(s.val()).filter(p => p.hgt && p.hgt !== '-' && isFinite(parseInt(p.hgt, 10)) && p.data)
+                .map(p => ({ id: 'par_' + p.id, legacy: true, ospite_id: String(p.ospite_id), ospite_nome: p.ospite_nome, data: p.data, ora: p.ora || '', momento: momentoDaOra(p.ora), valore: parseInt(p.hgt, 10), operatore: p.firma || '', note: '' }));
+            disegna();
+        }).catch(() => { });
+    });
+})();
+</script>
+<script>
+/* Inserimento rapido: ospiti come pulsanti, momento con icone, valore con tastierino.
+   Scrive negli stessi campi di prima (gOspite, gMomento, gValore): salvataggio e controlli invariati. */
+(function () {
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ICO = { digiuno: '🌅', pre_pranzo: '🍝', post_pranzo: '🍽️', pre_cena: '🌇', post_cena: '🍲', notte: '🌙', altro: '➕' };
+    const fD = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : s; };
+    function ultima(st, id) {
+        const L = Object.values(st.misure || {}).concat(st.legacy || []).filter(r => r && !r.annullata && String(r.ospite_id) === String(id))
+            .sort((a, b) => ((b.data || '') + (b.ora || '')).localeCompare((a.data || '') + (a.ora || '')));
+        return L[0];
+    }
+    window.glicRi = function () {
+        if (!window.__glicStato) return; const st = window.__glicStato(), giorno = $('gData').value;
+        const conta = {}; Object.values(st.misure || {}).forEach(r => { if (r && !r.annullata && r.data === giorno) conta[r.ospite_id] = (conta[r.ospite_id] || 0) + 1; });
+        const sel = $('gOspite').value;
+        $('grChips').innerHTML = (st.ospiti || []).map(o => { const n = conta[String(o.id)] || 0;
+            return `<button type="button" class="gr-chip${n ? ' fatto' : ''}${String(o.id) === sel ? ' sel' : ''}" data-id="${E(o.id)}">${n ? '✅' : '👤'} ${E(o.nome)}${n ? `<span class="n">💧${n}</span>` : ''}</button>`; }).join('') || '<span class="inf">Nessun ospite presente.</span>';
+        const fatti = (st.ospiti || []).filter(o => conta[String(o.id)]).length;
+        $('grProg').textContent = `${fatti} di ${(st.ospiti || []).length} con almeno una glicemia ${giorno === (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) ? 'oggi' : 'il ' + fD(giorno)}`;
+        const m = $('gMomento').value;
+        $('grMom').innerHTML = Array.from($('gMomento').options).map(o => `<button type="button" data-m="${o.value}" class="${o.value === m ? 'sel' : ''}"><span>${ICO[o.value] || '⏱️'}</span>${E(st.MOM_BREVE[o.value] || o.text)}</button>`).join('');
+        const v = parseInt($('gValore').value, 10), f = isFinite(v) ? st.fascia(v) : '';
+        const u = sel ? ultima(st, sel) : null, nome = sel ? ((st.ospiti.find(o => String(o.id) === sel) || {}).nome || '') : '';
+        $('grTile').className = 'gr-tile ' + f;
+        $('grTile').innerHTML = `<span class="st">${f === 'ok' ? '🟢' : f === 'att' ? '🟡' : f ? '🔴' : ''}</span><div class="ico">💧</div>
+            <div class="nm">Glicemia ${sel ? '· <span class="dati-sensibili">' + E(nome) + '</span>' : '· 👆 scegli un ospite'}</div>
+            <div class="vl">${isFinite(v) ? v : '—'} <small>mg/dl</small></div>
+            <div class="inf">${ICO[m] || ''} ${E(st.MOM_BREVE[m] || '')} · ${E($('gOra').value || '')}${u ? ` · Ultima: <b>${E(u.valore)}</b> mg/dl (${fD(u.data)} ${E(u.ora || '')})` : ''}</div>`;
+    };
+    const kp = $('grKp');
+    kp.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map(c => c ? `<button type="button" data-k="${c}" aria-label="${c === '⌫' ? 'Cancella' : c}">${c}</button>` : '<span></span>').join('')
+        + '<button type="button" class="canc" data-k="C">Cancella tutto</button>';
+    kp.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+        if (!$('gOspite').value) { alert('Tocca prima il nome dell\'ospite.'); return; }
+        let t = $('gValore').value; const c = b.dataset.k;
+        if (c === '⌫') t = t.slice(0, -1); else if (c === 'C') t = ''; else if (t.length < 3) t = (t === '0' ? '' : t) + c;
+        $('gValore').value = t; window.glicRi(); };
+    $('grChips').onclick = e => { const b = e.target.closest('.gr-chip'); if (!b) return;
+        const s = $('gOspite'); if (s.value !== b.dataset.id) $('gValore').value = '';
+        s.value = b.dataset.id; s.dispatchEvent(new Event('change')); };
+    $('grMom').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('gMomento').value = b.dataset.m; window.glicRi(); };
+    ['gData', 'gOra'].forEach(id => $(id).addEventListener('change', () => setTimeout(window.glicRi, 0)));
+    $('gValore').addEventListener('input', () => window.glicRi());
+    window.glicRi();
+})();
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

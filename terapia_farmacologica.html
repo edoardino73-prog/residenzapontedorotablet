@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="tablet_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scheda Terapeutica Unica & Prontuario - Residenza Ponte D'Oro</title>
+    
+    <!-- Firebase v8 SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            background-color: #f1f5f9; 
+            color: #1e293b; 
+        }
+
+        /* TOPBAR */
+        .topbar {
+            background: #1e293b;
+            color: white;
+            padding: 14px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .topbar h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .badge-ruolo { background: #0f766e; color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+
+        .container { max-width: 1320px; margin: 25px auto; padding: 0 20px 40px 20px; }
+
+        /* BANNER SELEZIONE OSPITE */
+        .ospite-selector-card {
+            background: #ffffff;
+            border: 2px solid #0f766e;
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .ospite-selector-card label {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f766e;
+            text-transform: uppercase;
+        }
+        .ospite-selector-card select {
+            flex: 1;
+            min-width: 280px;
+            padding: 11px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #0f766e;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        /* BOX E TABELLE */
+        .card-section {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+        }
+        .card-section h3 {
+            margin-top: 0;
+            color: #0f172a;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .form-box {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #0f766e;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 25px;
+        }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .form-group { flex: 1; display: flex; flex-direction: column; min-width: 220px; }
+        label { font-size: 12.5px; font-weight: bold; color: #334155; margin-bottom: 5px; }
+        input, select, textarea { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; }
+        input:focus, select:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15); }
+
+        .chip-t { border-radius:6px; padding:3px 7px; font-size:12px; font-weight:600; margin-top:4px; }
+        .chip-t.ok { background:#dcefea; color:#0f4a45; } .chip-t.warn { background:#fbe9c8; color:#6b3a00; } .chip-t.bad { background:#fee2e2; color:#991b1b; } .chip-t.muted { background:#f0f3f2; color:#586b69; }
+        .orari-check-grid {
+            display: flex;
+            gap: 15px;
+            background: #ffffff;
+            padding: 12px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            flex-wrap: wrap;
+        }
+        .orari-check-grid label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13.5px;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+        th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background-color: #f8fafc; color: #334155; font-weight: 700; }
+
+        /* MINIATURE RICETTE MMG */
+        .thumbs-container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .thumb-ricetta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            border: 1px solid #94a3b8;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .thumb-ricetta:hover {
+            background: #e0f2fe;
+            border-color: #0284c7;
+            transform: translateY(-1px);
+        }
+        .thumb-ricetta img {
+            width: 38px;
+            height: 38px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+        .thumb-pdf-badge {
+            width: 38px;
+            height: 38px;
+            background: #fee2e2;
+            color: #dc2626;
+            font-weight: bold;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            border: 1px solid #fecaca;
+        }
+
+        /* PULSANTI */
+        .btn { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; text-decoration: none; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        .btn-teal { background: #0f766e; }
+        .btn-primary { background: #0284c7; }
+        .btn-success { background: #16a34a; }
+        .btn-warning { background: #f59e0b; }
+        .btn-danger { background: #dc2626; }
+        .btn-dark { background: #334155; }
+
+        /* MODALE VISUALIZZATORE RICETTA STAMPABILE */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 22px; border-radius: 10px; width: 95%; max-width: 900px; height: 90vh; display: flex; flex-direction: column; border-top: 6px solid #0f766e; }
+        #viewer-box { flex: 1; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 10px; }
+
+        /* INTESTAZIONE UFFICIALE STAMPA */
+        .print-header-ufficiale {
+            display: none;
+            text-align: center;
+            border-bottom: 2px solid #0f766e;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            font-family: 'Times New Roman', Times, serif;
+        }
+        .print-header-ufficiale h1 { margin: 0; font-size: 20pt; color: #0f766e; text-transform: uppercase; }
+        .print-header-ufficiale p { margin: 4px 0 0 0; font-size: 10.5pt; color: #334155; }
+        .print-meta-bar { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #000; font-size: 11pt; font-weight: bold; color: #000; }
+        .print-footer-firme { display: none; margin-top: 45px; justify-content: space-between; font-family: 'Times New Roman', Times, serif; font-size: 11pt; page-break-inside: avoid; }
+        .print-footer-firme div { width: 42%; border-top: 1px solid #000; padding-top: 6px; text-align: center; }
+
+        @media print {
+            @page { margin: 12mm; size: A4 landscape; }
+            .no-print, .topbar, .ospite-selector-card, .form-box, .btn { display: none !important; }
+            body, .container, .card-section { background: white !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; border: none !important; width: 100% !important; }
+            .print-header-ufficiale { display: block !important; }
+            .print-footer-firme { display: flex !important; }
+            table { width: 100% !important; border-collapse: collapse !important; font-size: 10pt !important; }
+            th, td { border: 1px solid #000 !important; padding: 6px !important; color: #000 !important; }
+            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        /* Sesso dell'ospite: celeste per gli uomini, rosa per le donne */
+        .osp-m { background:#dbeafe !important; color:#1e3a8a; }
+        .osp-f { background:#fce7f3 !important; color:#9d174d; }
+        #banner-ospite { display:none; margin:0 0 14px; padding:12px 16px; border-radius:10px; font-size:17px; font-weight:800; border-left:8px solid #94a3b8; }
+        #banner-ospite.osp-m { border-left-color:#3b82f6; } #banner-ospite.osp-f { border-left-color:#ec4899; }
+        select#terapia_ospite_selettore.osp-m, select#terapia_ospite_selettore.osp-f { font-weight:700; }
+        /* Farmaci sospesi */
+        tr.ter-sospesa td { background:#f1f5f9 !important; color:#64748b; }
+        tr.ter-sospesa td strong { text-decoration: line-through; color:#64748b !important; }
+        .badge-sosp { display:inline-block; margin-top:4px; padding:3px 8px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:11.5px; font-weight:800; text-decoration:none !important; }
+        .badge-sosp.prog { background:#e0e7ff; color:#3730a3; }
+        .badge-mod { display:inline-block; margin-top:3px; font-size:11px; color:#0369a1; }
+        .azioni-ter { display:flex; flex-direction:column; gap:4px; }
+        .azioni-ter .btn { white-space:nowrap; }
+        #modal-sosp { display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:9999; align-items:center; justify-content:center; padding:14px; }
+        #modal-sosp .box { background:#fff; border-radius:12px; padding:18px; max-width:520px; width:100%; }
+        @media print { .osp-m, .osp-f { background:none !important; } #banner-ospite { display:none !important; } }
+        /* Stampa del solo schema farmaci */
+        #stampa-schema { display: none; }
+        @media print {
+            body.stampa-solo-schema > *:not(#stampa-schema) { display: none !important; }
+            body.stampa-solo-schema { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+            body.stampa-solo-schema #stampa-schema { page: schema; display: block !important; font-family: Arial, Helvetica, sans-serif; color: #000; }
+            #stampa-schema .ss-testa { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 6px; }
+            #stampa-schema .ss-res { font-size: 14pt; font-weight: 800; } #stampa-schema .ss-sub { font-size: 10pt; }
+            #stampa-schema .ss-tit { font-size: 16pt; font-weight: 800; letter-spacing: 1px; }
+            #stampa-schema .ss-osp { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0; font-size: 11pt; }
+            #stampa-schema .ss-tab { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+            #stampa-schema .ss-tab th, #stampa-schema .ss-tab td { border: 1px solid #000 !important; padding: 7px 6px !important; color: #000 !important; vertical-align: middle; }
+            #stampa-schema .ss-tab th { background: #e5e7eb !important; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #stampa-schema td.far { font-weight: 800; } #stampa-schema td.x { text-align: center; font-size: 14pt; width: 8%; } #stampa-schema td.ab { font-size: 9pt; }
+            #stampa-schema .ss-sosp { margin-top: 10px; font-size: 9.5pt; border: 1px dashed #000; padding: 6px 8px; }
+            #stampa-schema .ss-firme { display: flex; justify-content: space-between; margin-top: 50px; font-size: 10.5pt; page-break-inside: avoid; }
+            #stampa-schema .ss-firme div { width: 42%; border-top: 1px solid #000; padding-top: 5px; text-align: center; }
+        }
+        @page schema { size: A4 portrait; margin: 14mm; }
+    </style>
+    <link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+
+    <!-- PRONTUARIO FARMACEUTICO ESTESO (OLTRE 160 FARMACI GERIATRICI E OSPEDALIERI) -->
+    <datalist id="prontuario_farmaci">
+        <!-- CARDIOVASCOLARI E ANTIPERTENSIVI -->
+        <option value="Cardioaspirina 100mg (Acido Acetilsalicilico)">
+        <option value="Lasix 25mg (Furosemide) compresse">
+        <option value="Lasix 20mg/2ml (Furosemide) fiale">
+        <option value="Lasix 500mg (Furosemide)">
+        <option value="Luvion 50mg (Canrenone)">
+        <option value="Luvion 100mg (Canrenone)">
+        <option value="Aldactone 25mg (Spironolattone)">
+        <option value="Aldactone 100mg (Spironolattone)">
+        <option value="Norvasc 5mg (Amlodipina)">
+        <option value="Norvasc 10mg (Amlodipina)">
+        <option value="Triatec 2.5mg (Ramipril)">
+        <option value="Triatec 5mg (Ramipril)">
+        <option value="Triatec 10mg (Ramipril)">
+        <option value="Enapren 5mg (Enalapril)">
+        <option value="Enapren 20mg (Enalapril)">
+        <option value="Zestril 20mg (Lisinopril)">
+        <option value="Tareg 80mg (Valsartan)">
+        <option value="Tareg 160mg (Valsartan)">
+        <option value="Aprovel 150mg (Irbesartan)">
+        <option value="Aprovel 300mg (Irbesartan)">
+        <option value="Lortaan 50mg (Losartan)">
+        <option value="Lortaan 100mg (Losartan)">
+        <option value="Micardis 40mg (Telmisartan)">
+        <option value="Micardis 80mg (Telmisartan)">
+        <option value="Olpress 20mg (Olmesartan)">
+        <option value="Plaunac 20mg (Olmesartan)">
+        <option value="Congescor 1.25mg (Bisoprololo)">
+        <option value="Congescor 2.5mg (Bisoprololo)">
+        <option value="Congescor 3.75mg (Bisoprololo)">
+        <option value="Congescor 5mg (Bisoprololo)">
+        <option value="Sequacor 1.25mg (Bisoprololo)">
+        <option value="Sequacor 2.5mg (Bisoprololo)">
+        <option value="Lobivon 5mg (Nebivololo)">
+        <option value="Dilatrend 6.25mg (Carvedilolo)">
+        <option value="Dilatrend 25mg (Carvedilolo)">
+        <option value="Seloken 100mg (Metoprololo)">
+        <option value="Tenormin 100mg (Atenololo)">
+        <option value="Cordarone 200mg (Amiodarone)">
+        <option value="Lanoxin 0.0625mg (Digossina)">
+        <option value="Lanoxin 0.125mg (Digossina)">
+        <option value="Lanoxin 0.250mg (Digossina)">
+        <option value="Almarytm 100mg (Flecainide)">
+        <option value="Rytmonorm 150mg (Propafenone)">
+        <option value="Adalat Crono 20mg (Nifedipina)">
+        <option value="Adalat Crono 30mg (Nifedipina)">
+        <option value="Cardura 2mg (Doxazosina)">
+        <option value="Cardura 4mg (Doxazosina)">
+        <option value="Catapresan 150mcg (Clonidina)">
+        <option value="Nitroderm TTS 5mg (Nitroglicerina cerotto)">
+        <option value="Nitroderm TTS 10mg (Nitroglicerina cerotto)">
+        <option value="Monoket 20mg (Isosorbide Mononitrato)">
+        <option value="Entresto 24mg/26mg (Sacubitril/Valsartan)">
+        <option value="Entresto 49mg/51mg (Sacubitril/Valsartan)">
+        <!-- ANTICOAGULANTI E ANTIAGGREGANTI -->
+        <option value="Eliquis 2.5mg (Apixaban)">
+        <option value="Eliquis 5mg (Apixaban)">
+        <option value="Xarelto 15mg (Rivaroxaban)">
+        <option value="Xarelto 20mg (Rivaroxaban)">
+        <option value="Pradaxa 110mg (Dabigatran)">
+        <option value="Pradaxa 150mg (Dabigatran)">
+        <option value="Lixiana 30mg (Edoxaban)">
+        <option value="Lixiana 60mg (Edoxaban)">
+        <option value="Coumadin 5mg (Warfarin)">
+        <option value="Sintrom 4mg (Acenocumarolo)">
+        <option value="Plavix 75mg (Clopidogrel)">
+        <option value="Tiklid 250mg (Ticlopidina)">
+        <option value="Brilique 90mg (Ticagrelor)">
+        <option value="Clexane 4000 UI (Enoxaparina siringhe)">
+        <option value="Clexane 6000 UI (Enoxaparina siringhe)">
+        <option value="Inhixa 4000 UI (Enoxaparina siringhe)">
+        <option value="Arixtra 2.5mg (Fondaparinux)">
+        <!-- IPOLIPEMIZZANTI -->
+        <option value="Torvast 10mg (Atorvastatina)">
+        <option value="Torvast 20mg (Atorvastatina)">
+        <option value="Torvast 40mg (Atorvastatina)">
+        <option value="Crestor 5mg (Rosuvastatina)">
+        <option value="Crestor 10mg (Rosuvastatina)">
+        <option value="Crestor 20mg (Rosuvastatina)">
+        <option value="Sinvacor 20mg (Simvastatina)">
+        <option value="Zetia 10mg (Ezetimibe)">
+        <option value="Inegy 10mg/20mg (Ezetimibe/Simvastatina)">
+        <option value="Eskim 1000mg (Omega 3)">
+        <!-- SISTEMA NERVOSO, NEUROLOGIA E PSICHIATRIA -->
+        <option value="Tavor 1mg (Lorazepam)">
+        <option value="Tavor 2.5mg (Lorazepam)">
+        <option value="Tavor Gocce 2mg/ml (Lorazepam)">
+        <option value="Xanax 0.25mg (Alprazolam)">
+        <option value="Xanax 0.50mg (Alprazolam)">
+        <option value="Xanax Gocce (Alprazolam)">
+        <option value="EN Gocce (Delorazepam)">
+        <option value="Valium Gocce (Diazepam)">
+        <option value="Minias Gocce 2.5mg/ml (Lormetazepam)">
+        <option value="Stilnox 10mg (Zolpidem)">
+        <option value="Halcion 0.25mg (Triazolam)">
+        <option value="Seroquel 25mg (Quetiapina)">
+        <option value="Seroquel 50mg RP (Quetiapina)">
+        <option value="Seroquel 100mg (Quetiapina)">
+        <option value="Seroquel 200mg (Quetiapina)">
+        <option value="Serenase Gocce 2mg/ml (Aloperidolo)">
+        <option value="Haldol 2mg/ml Gocce (Aloperidolo)">
+        <option value="Talofen Gocce (Promazina)">
+        <option value="Risperdal 1mg (Risperidone)">
+        <option value="Risperdal Soluzione 1mg/ml (Risperidone)">
+        <option value="Zyprexa 5mg (Olanzapina)">
+        <option value="Zyprexa 10mg (Olanzapina)">
+        <option value="Leponex 25mg (Clozapina)">
+        <option value="Zoloft 50mg (Sertralina)">
+        <option value="Zoloft 100mg (Sertralina)">
+        <option value="Cipralex 10mg (Escitalopram)">
+        <option value="Cipralex Gocce (Escitalopram)">
+        <option value="Elopram 20mg (Citalopram)">
+        <option value="Elopram Gocce (Citalopram)">
+        <option value="Sereupin 20mg (Paroxetina)">
+        <option value="Daparox Gocce (Paroxetina)">
+        <option value="Efexor 75mg RP (Venlafaxina)">
+        <option value="Cymbalta 60mg (Duloxetina)">
+        <option value="Trittico 75mg (Trazodone)">
+        <option value="Trittico Gocce (Trazodone)">
+        <option value="Remeron 30mg (Mirtazapina)">
+        <option value="Sinemet 100mg+25mg (Levodopa/Carbidopa)">
+        <option value="Sinemet 250mg+25mg (Levodopa/Carbidopa)">
+        <option value="Madopar 200mg+50mg (Levodopa/Benserazide)">
+        <option value="Mirapexin 0.18mg (Pramipexolo)">
+        <option value="Neupro Cerotto 4mg/24h (Rotigotina)">
+        <option value="Aricept 5mg (Donepezil)">
+        <option value="Aricept 10mg (Donepezil)">
+        <option value="Ebixa 10mg (Memantina)">
+        <option value="Ebixa 20mg (Memantina)">
+        <option value="Exelon Cerotto 4.6mg (Rivastigmina)">
+        <option value="Exelon Cerotto 9.5mg (Rivastigmina)">
+        <option value="Keppra 500mg (Levetiracetam)">
+        <option value="Keppra 1000mg (Levetiracetam)">
+        <option value="Depakin Chrono 300mg (Valproato)">
+        <option value="Depakin Chrono 500mg (Valproato)">
+        <option value="Tegretol 200mg (Carbamazepina)">
+        <option value="Lyrica 75mg (Pregabalin)">
+        <option value="Neurontin 300mg (Gabapentin)">
+        <!-- GASTROENTEROLOGIA -->
+        <option value="Pantorc 20mg (Pantoprazolo)">
+        <option value="Pantorc 40mg (Pantoprazolo)">
+        <option value="Lucen 20mg (Esomeprazolo)">
+        <option value="Lucen 40mg (Esomeprazolo)">
+        <option value="Lansox 15mg (Lansoprazolo)">
+        <option value="Lansox 30mg (Lansoprazolo)">
+        <option value="Mepral 20mg (Omeprazolo)">
+        <option value="Gaviscon Bustine 500mg/267mg">
+        <option value="Maalox Sospensione Orale">
+        <option value="Plasil 10mg (Metoclopramide)">
+        <option value="Peridon 10mg (Domperidone)">
+        <option value="Laevolac Sciroppo (Lattulosio)">
+        <option value="Duphalac Sciroppo (Lattulosio)">
+        <option value="Movicol Bustine (Macrogol)">
+        <option value="Selg Esse Bustine">
+        <option value="Guttalax Gocce (Sodio Picosolfato)">
+        <option value="Imodium 2mg (Loperamide)">
+        <option value="Dissenten 2mg (Loperamide)">
+        <option value="Normix 200mg (Rifaximina)">
+        <option value="Codex 5 Miliardi (Saccharomyces boulardii)">
+        <option value="Enterogermina 4 Miliardi fiale">
+        <option value="Deursil 300mg (Acido Ursodesossicolico)">
+        <!-- DIABETE E METABOLISMO -->
+        <option value="Metforal 500mg (Metformina)">
+        <option value="Metforal 850mg (Metformina)">
+        <option value="Metforal 1000mg (Metformina)">
+        <option value="Glucophage 1000mg (Metformina)">
+        <option value="Diamicron 30mg RM (Gliclazide)">
+        <option value="Novonorm 1mg (Repaglinide)">
+        <option value="Januvia 100mg (Sitagliptin)">
+        <option value="Trajenta 5mg (Linagliptin)">
+        <option value="Jardiance 10mg (Empagliflozin)">
+        <option value="Forxiga 10mg (Dapagliflozin)">
+        <option value="Insulina Lantus Solostar (Glargine)">
+        <option value="Insulina Toujeo Solostar (Glargine)">
+        <option value="Insulina Novorapid Flexpen (Aspart)">
+        <option value="Insulina Humalog Kwikpen (Lispro)">
+        <option value="Eutirox 25mcg (Levotiroxina)">
+        <option value="Eutirox 50mcg (Levotiroxina)">
+        <option value="Eutirox 75mcg (Levotiroxina)">
+        <option value="Eutirox 100mcg (Levotiroxina)">
+        <option value="Tapazole 5mg (Tiamazolo)">
+        <option value="Zyloric 100mg (Allopurinolo)">
+        <option value="Zyloric 300mg (Allopurinolo)">
+        <option value="Adenuric 80mg (Febuxostat)">
+        <!-- ANALGESICI, ANTINFIAMMATORI E CORTISONICI -->
+        <option value="Tachipirina 500mg (Paracetamolo)">
+        <option value="Tachipirina 1000mg (Paracetamolo)">
+        <option value="Tachipirina Gocce / Sciroppo">
+        <option value="Tachidol Bustine 500mg+30mg (Paracetamolo/Codeina)">
+        <option value="Coefferelgan 500mg+30mg">
+        <option value="Contramal Gocce 100mg/ml (Tramadolo)">
+        <option value="Contramal 50mg (Tramadolo)">
+        <option value="Kolibri 37.5mg/325mg (Tramadolo/Paracetamolo)">
+        <option value="Palexia 50mg RP (Tapentadolo)">
+        <option value="Targin 5mg/2.5mg (Ossicodone/Naloxone)">
+        <option value="Targin 10mg/5mg (Ossicodone/Naloxone)">
+        <option value="Durogesic Cerotto 12mcg/h (Fentanil)">
+        <option value="Durogesic Cerotto 25mcg/h (Fentanil)">
+        <option value="Brufen 600mg (Ibuprofene)">
+        <option value="Oki 80mg Bustine (Ketoprofene)">
+        <option value="Voltaren 75mg/3ml Fiale (Diclofenac)">
+        <option value="Toradol 30mg/ml Gocce / Fiale (Ketorolac)">
+        <option value="Deltacortene 5mg (Prednisone)">
+        <option value="Deltacortene 25mg (Prednisone)">
+        <option value="Medrol 4mg (Metilprednisolone)">
+        <option value="Medrol 16mg (Metilprednisolone)">
+        <option value="Bentelan 1mg Compresse Effervescenti (Betametasone)">
+        <option value="Bentelan 4mg/2ml Fiale (Betametasone)">
+        <!-- ANTIBIOTICI -->
+        <option value="Augmentin 875mg+125mg (Amoxicillina/Ac. Clavulanico)">
+        <option value="Zimox 1g (Amoxicillina)">
+        <option value="Rocefin 1g Fiale IM/EV (Ceftriaxone)">
+        <option value="Cefixoral 400mg (Cefixima)">
+        <option value="Ciproxin 500mg (Ciprofloxacina)">
+        <option value="Tavanic 500mg (Levofloxacina)">
+        <option value="Zitromax 500mg (Azitromicina)">
+        <option value="Klacid 500mg (Claritromicina)">
+        <option value="Monuril 3g Bustine (Fosfomicina)">
+        <option value="Neo-Furadantin 50mg (Nitrofurantoina)">
+        <!-- UROLOGIA, RESPIRATORIO E INTEGRATORI -->
+        <option value="Omnic 0.4mg (Tamsulosina)">
+        <option value="Xatral 10mg (Alfuzosina)">
+        <option value="Avodart 0.5mg (Dutasteride)">
+        <option value="Proscar 5mg (Finasteride)">
+        <option value="Spiriva Respimat (Tiotropio)">
+        <option value="Foster Spray Inalatore">
+        <option value="Ventolin Spray (Salbutamolo)">
+        <option value="Clenil Aerosol Fiale (Beclometasone)">
+        <option value="Atem Aerosol Soluzione (Ipratropio)">
+        <option value="Fluimucil 600mg Bustine (Acetilcisteina)">
+        <option value="Bisolvon Sciroppo / Gocce (Bromexina)">
+        <option value="Dibase 10.000 UI/ml Gocce (Colecalciferolo Vit. D)">
+        <option value="Dibase 25.000 UI Flaconcino (Colecalciferolo Vit. D)">
+        <option value="Folina 5mg (Acido Folico)">
+        <option value="Dobetin 1000mcg Fiale (Vitamina B12)">
+        <option value="Sideral Forte Capsule (Ferro)">
+        <option value="Ferrograd 105mg (Ferro Solfato)">
+        <option value="Polase Bustine (Potassio e Magnesio)">
+        <option value="Lento-Kalium 600mg (Potassio Cloruro)">
+        <option value="Lacrime Artificiali Collirio">
+        <option value="Xalatan Collirio (Latanoprost)">
+        <option value="Cosopt Collirio (Dorzolamide/Timololo)">
+    </datalist>
+
+    <!-- MODALE VISUALIZZATORE E STAMPA RICETTA MMG -->
+    <div id="modal-viewer-ricetta" class="modal-overlay no-print">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 id="viewer-titolo" style="margin:0; color:#0f766e;">📄 Prescrizione Medica MMG</h3>
+                <button class="btn btn-dark btn-sm" onclick="chiudiViewerRicetta()">❌ Chiudi</button>
+            </div>
+            <div id="viewer-box"></div>
+            <div style="display:flex; gap:12px; justify-content:center; margin-top:15px;">
+                <button class="btn btn-warning" onclick="stampaRicettaCorrente()">🖨️ Stampa Questa Prescrizione</button>
+                <a id="btn-download-ricetta" href="#" target="_blank" class="btn btn-primary">💾 Apri / Scarica File Originale</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOPBAR -->
+    <div class="topbar no-print">
+        <h2>💊 Scheda Terapeutica Unica & Prontuario Farmaci</h2>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <span>👤 Operatore: <strong id="op-nome">Caricamento...</strong></span>
+            <span class="badge-ruolo" id="op-ruolo">-</span>
+            <a href="index.html" class="btn btn-dark btn-sm" onclick="if (window.parent !== window) { try { window.parent.goHome(); return false; } catch (e) {} }">🏠 Torna alla Home</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- INTESTAZIONE UFFICIALE PER STAMPA -->
+        <div class="print-header-ufficiale">
+            <h1>Residenza Servita per Anziani "Ponte D'Oro"</h1>
+            <p>Via Sardegna 10, 05100 Terni (TR) • Residenza servita per anziani autosufficienti</p>
+            <div class="print-meta-bar">
+                <span>SCHEDA TERAPEUTICA INDIVIDUALE • OSPITE: <u id="print-ospite-nome"></u></span>
+                <span id="print-data-emissione"></span>
+            </div>
+        </div>
+
+        <!-- SELETTORE OSPITE -->
+        <div class="ospite-selector-card no-print">
+            <label>👤 Seleziona Ospite per visualizzare e gestire la Terapia:</label>
+            <select id="terapia_ospite_selettore" onchange="aggiornaVistaTerapia()"></select>
+            <button class="btn btn-warning" onclick="stampaSchedaTerapia()">🖨️ Stampa schema farmaci</button>
+        </div>
+
+        <div id="banner-ospite" class="no-print"></div>
+
+        <div id="messaggio-seleziona-ospite" class="card-section no-print" style="text-align:center; padding:45px; color:#0f766e; font-size:16px; font-weight:bold;">
+            ⬆️ Seleziona un ospite dal menu a tendina qui sopra per aprire il suo Piano Terapeutico individuale.
+        </div>
+
+        <!-- CONTENUTO TERAPIA OSPITE SELEZIONATO -->
+        <div id="terapia_content" style="display:none;">
+
+            <!-- FORM INSERIMENTO FARMACO DAL PRONTUARIO + FOTO MULTIPLE RICETTA MMG -->
+            <div class="form-box no-print" id="box-aggiungi-terapia">
+                <h3 style="margin-top:0; color:#0f766e; border-bottom:1px dashed #cbd5e1; padding-bottom:8px;">
+                    ➕ Prescrizione Nuovo Farmaco dal Prontuario (Medici / Infermieri / Amministrazione)
+                </h3>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f0fdfa;border:1px dashed #14b8a6;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+                    <button type="button" class="btn" onclick="SchedaTerapia.apri()" style="background:#0f766e;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;">📥 Importa dalla vecchia scheda (Word)</button>
+                    <small style="color:#115e59;">Legge la scheda terapia cartacea in .docx (farmaci, dosi, via, orari) e propone i farmaci da inserire: controlli, correggi e confermi.</small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;">
+                        <label>Farmaco (Digita o Scegli dal Prontuario di oltre 160 farmaci) *</label>
+                        <input type="text" id="terapia_farmaco" list="prontuario_farmaci" placeholder="Inizia a digitare il nome o principio attivo (es. Cardioaspirina, Lasix, Tavor)...">
+                    </div>
+                    <div class="form-group" style="flex:1.5;">
+                        <label>Posologia / Dosaggio / Note Somministrazione *</label>
+                        <input type="text" id="terapia_posologia" placeholder="Es. 1 compressa a stomaco pieno">
+                    </div>
+                </div>
+
+                <label>Fasce Orarie di Somministrazione *</label>
+                <div class="orari-check-grid" style="margin-bottom:15px;">
+                    <label><input type="checkbox" class="terapia-orario-chk" value="Colazione"> ☕ Colazione (08:00)</label>
+                    <label><input type="checkbox" class="terapia-orario-chk" value="Pranzo"> 🍝 Pranzo (12:00)</label>
+                    <label><input type="checkbox" class="terapia-orario-chk" value="Cena"> 🍲 Cena (19:00)</label>
+                    <label><input type="checkbox" class="terapia-orario-chk" value="Notte"> 🌙 Notte (22:00)</label>
+                    <label><input type="checkbox" class="terapia-orario-chk" value="Al bisogno" onchange="aggiornaPrnBox()"> 🆘 Al bisogno (AB)</label>
+                </div>
+
+                <div id="prn-box" class="form-row" style="display:none; background:#fef2f2; padding:12px; border-radius:8px; border:1px dashed #dc2626; margin-bottom:15px;">
+                    <div class="form-group"><label style="color:#b91c1c;">Dosi massime in 24 ore</label><input type="number" id="terapia_prn_max" min="1" max="12" placeholder="Es. 3"></div>
+                    <div class="form-group"><label style="color:#b91c1c;">Intervallo minimo tra le dosi (ore)</label><input type="number" id="terapia_prn_intervallo" min="1" max="24" placeholder="Es. 6"></div>
+                    <div class="form-group" style="flex:2;"><label style="color:#b91c1c;">Indicazione (quando darlo)</label><input type="text" id="terapia_prn_indicazione" placeholder="Es. dolore, febbre sopra 38"></div>
+                    <small style="width:100%; color:#7f1d1d;">Il tablet avvisa l'operatore se registra una dose oltre questi limiti. Se lasci vuoto, nessun controllo.</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" style="background:#fffbeb; padding:14px; border-radius:8px; border:2px dashed #f59e0b;">
+                        <label style="color:#b45309; font-size:13.5px;">📸 Allega Una o Più Foto / PDF della Prescrizione del MMG (Selezione Multipla Abilitata)</label>
+                        <input type="file" id="terapia_files_multi" accept="image/*,application/pdf" multiple>
+                        <small style="color:#78350f; margin-top:4px;">Puoi selezionare più foto o scansioni contemporaneamente. Verranno mostrate in miniatura apribile e stampabile.</small>
+                    </div>
+                </div>
+
+                <input type="hidden" id="terapia_edit_id" value="">
+                <button class="btn btn-success" id="btn-salva-terapia" onclick="aggiungiTerapia()">💾 Salva Farmaco e Allegati in Cartella</button>
+                <button class="btn btn-warning" id="btn-annulla-modifica-ter" style="display:none; margin-left:8px;" onclick="annullaModificaTerapia()">✖ Annulla modifica</button>
+            </div>
+
+            <!-- SOSPENSIONE DI UN FARMACO -->
+            <div id="modal-sosp" class="no-print"><div class="box">
+                <h3 style="margin:0 0 6px; color:#b45309;">⏸️ Sospendi farmaco</h3>
+                <p id="sosp-farmaco" style="margin:0 0 10px; font-weight:700;"></p>
+                <div class="form-group"><label>Motivo della sospensione *</label><input type="text" id="sosp-motivo" placeholder="Es. indicazione del medico curante, esami in corso, effetto collaterale"></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Sospeso dal *</label><input type="datetime-local" id="sosp-dal"></div>
+                    <div class="form-group"><label>Fino al (compreso) — vuoto = finché non si riprende</label><input type="date" id="sosp-al"></div>
+                </div>
+                <div class="form-group"><label>Disposto da</label><input type="text" id="sosp-disposto" placeholder="Es. Dott. Rossi (MMG), telefonata delle 10:30"></div>
+                <small style="color:#64748b;">Durante la sospensione il farmaco non compare tra le dosi da somministrare sul tablet e non genera avvisi di dose non registrata. La prescrizione resta in scheda e si riprende con «▶️ Riprendi».</small>
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                    <button class="btn btn-warning" style="flex:1;" onclick="confermaSospensione()">⏸️ Sospendi</button>
+                    <button class="btn" style="flex:1; background:#e2e8f0; color:#334155;" onclick="chiudiSospensione()">Annulla</button>
+                </div>
+            </div></div>
+
+            <!-- PROSPETTO ORARIO GIORNALIERO -->
+            <div class="card-section">
+                <h3>🕒 Prospetto Giornaliero di Somministrazione per Fascia Oraria</h3>
+                <div class="no-print" style="margin-bottom:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <label for="prospetto_data" style="font-weight:bold; font-size:13px;">Giorno:</label>
+                    <input type="date" id="prospetto_data" onchange="aggiornaVistaTerapia()" style="padding:7px; border:1px solid #cbd5e1; border-radius:4px;">
+                    <small style="color:#64748b;">Schema delle fasce orarie prescritte. Se un operatore registra una dose dal tablet, compare qui.</small>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="background-color: #f59e0b; color: white; width: 20%; text-align:center;">☕ Colazione (08:00)</th>
+                                <th style="background-color: #ea580c; color: white; width: 20%; text-align:center;">🍝 Pranzo (12:00)</th>
+                                <th style="background-color: #c2410c; color: white; width: 20%; text-align:center;">🍲 Cena (19:00)</th>
+                                <th style="background-color: #1e293b; color: white; width: 20%; text-align:center;">🌙 Notte (22:00)</th>
+                                <th style="background-color: #dc2626; color: white; width: 20%; text-align:center;">🆘 Al Bisogno</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-somministrazioni"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- AL BISOGNO -->
+            <div class="card-section" id="card-prn">
+                <h3>🆘 Farmaci al bisogno: dosi registrate (ultimi 7 giorni)</h3>
+                <div id="prn-riepilogo" style="margin-bottom:10px;"></div>
+                <table>
+                    <thead><tr><th>Data / Ora</th><th>Farmaco</th><th>Motivo</th><th>Nota</th><th>Operatore</th><th>Controllo</th></tr></thead>
+                    <tbody id="tbody-prn"></tbody>
+                </table>
+            </div>
+
+            <!-- ELENCO DEI FARMACI PRESCRITTI (senza miniature delle ricette, 19/11/2026) -->
+            <div class="card-section">
+                <h3>📋 Farmaci prescritti</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:32%;">Farmaco prescritto</th>
+                            <th style="width:28%;">Posologia</th>
+                            <th style="width:18%;">Fasce orarie</th>
+                            <th style="width:14%;">Inserito da</th>
+                            <th style="width:6%;" class="no-print">Azioni</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabella-terapie"></tbody>
+                </table>
+
+                <div class="print-footer-firme">
+                    <div>Il Medico / Coordinatore Sanitario<br><small id="print-op-firma"></small></div>
+                    <div>Firma Infermiere Somministratore<br><small>(Verifica e controllo terapia)</small></div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+            authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+            databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "residenza-ponte-d-oro",
+            storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+            messagingSenderId: "646708586773",
+            appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const fbDb = firebase.database();
+        const fbStorage = firebase.storage();
+
+        let dbOspiti = [];
+        let dbTerapie = [];
+        let dbSomm = [];
+        let cfgOss = {};
+        let operatoreCorrente = null;
+        let ricettaAttivaUrl = null;
+        let ricettaAttivaTitolo = "";
+
+        /* Chi può prescrivere, modificare e sospendere: medici, infermieri, coordinatore, direzione e AMMINISTRAZIONE (profili di gestione) */
+        let puoGestireTerapia = false;
+        function ruoloGestioneTerapia(op) {
+            const r = String((op && op.incarico) || '').toLowerCase();
+            let gest = false; try { gest = !!(window.AuthCore && AuthCore.corrente && AuthCore.corrente() && AuthCore.corrente().utente && AuthCore.corrente().utente.gestione); } catch (e) {}
+            return gest || /medic|infermier|coordinat|direzion|amministra|propriet|titolare/.test(r);
+        }
+        /* Farmaco sospeso in un certo istante (ms); senza istante = adesso */
+        function terSospesa(t, ms) {
+            const s = t && t.sospensione; if (!s || !s.dal) return false;
+            const q = ms == null ? Date.now() : ms, dal = Date.parse(s.dal);
+            if (isNaN(dal) || q < dal) return false;
+            if (s.al) { const fine = Date.parse(s.al + 'T23:59:59'); if (!isNaN(fine) && q > fine) return false; }
+            return true;
+        }
+        /* Fasce orarie valide in un certo istante: dopo una modifica i giorni precedenti si controllano con gli orari di allora */
+        function orariAl(t, ms) {
+            const st = (Array.isArray(t.storico_modifiche) ? t.storico_modifiche : []).filter(x => x && x.fino_al).sort((a, b) => String(a.fino_al).localeCompare(String(b.fino_al)));
+            for (const x of st) if (Date.parse(x.fino_al) > ms) return x.orari || [];
+            return t.orari || [];
+        }
+        const msFascia = (ds, min) => { const p = ds.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], Math.floor(min / 60), min % 60).getTime(); };
+        const nomeOp = () => operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}`.trim() : 'Operatore';
+        function auditTer(tipo, ospId, dettaglio) {
+            const osp = dbOspiti.find(o => String(o.id) === String(ospId));
+            const logId = Date.now() + Math.floor(Math.random() * 1000);
+            return fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({ id: logId, timestamp: new Date().toISOString(), operatore_id: operatoreCorrente ? operatoreCorrente.id : 'NON_ID',
+                operatore_nome: operatoreCorrente ? `${nomeOp()} [${operatoreCorrente.incarico || '-'}]` : 'Sistema', ospite_id: String(ospId || '-'), ospite_nome: osp ? osp.nome : 'Ospite',
+                tipo_operazione: tipo, modulo: 'TERAPIA FARMACOLOGICA', dettaglio }).catch(() => {});
+        }
+        const sessoOspite = (o) => { const v = String((o && o.sesso) || '').toUpperCase(); return v === '2' || v === 'F' ? 'f' : (v === '1' || v === 'M' ? 'm' : ''); };
+
+        function forceArray(data) {
+            if (!data) return [];
+            return (Array.isArray(data) ? data : Object.values(data).filter(item => item !== null)).sort((a,b) => b.id - a.id);
+        }
+
+        /* --- SESSIONE E PERMESSI --- */
+        function verificaSessione() {
+            try {
+                const salvato = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op');
+                if (salvato) {
+                    operatoreCorrente = JSON.parse(salvato);
+                    document.getElementById('op-nome').innerText = `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}`;
+                    document.getElementById('op-ruolo').innerText = operatoreCorrente.incarico;
+
+                    puoGestireTerapia = ruoloGestioneTerapia(operatoreCorrente);
+                    document.getElementById('box-aggiungi-terapia').style.display = puoGestireTerapia ? 'block' : 'none';
+                } else {
+                    document.getElementById('op-nome').innerText = "Operatore Reparto";
+                    document.getElementById('op-ruolo').innerText = "Consultazione";
+                }
+            } catch(e) {}
+        }
+
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(user => {
+            if(user) {
+                verificaSessione();
+                DbNodi.on(fbDb, ['ospiti', 'terapie', 'somministrazioni', 'configurazione_oss'], snap => {
+                    const d = snap.val() || {};
+                    dbOspiti = forceArray(d.ospiti).filter(o => !o.fine_servizio);
+                    dbTerapie = forceArray(d.terapie);
+                    dbSomm = d.somministrazioni ? Object.values(d.somministrazioni).filter(x => x && typeof x === 'object') : [];
+                    cfgOss = d.configurazione_oss || {};
+                    popolaSelettoreOspiti();
+                    aggiornaVistaTerapia();
+                });
+            }
+        });
+
+        function popolaSelettoreOspiti() {
+            const sel = document.getElementById('terapia_ospite_selettore');
+            const prec = sel.value || new URLSearchParams(window.location.search).get('id') || "";
+            sel.innerHTML = '<option value="">-- Seleziona Ospite Presente --</option>';
+            dbOspiti.forEach(o => {
+                const sx = sessoOspite(o);
+                const opt = new Option(`${sx === 'f' ? '♀' : sx === 'm' ? '♂' : '•'} ${o.nome} (CF: ${o.cf || '-'})`, o.id);
+                if (sx) opt.className = 'osp-' + sx;
+                sel.options.add(opt);
+            });
+            if(prec) sel.value = prec;
+        }
+
+        /* --- CARICAMENTO MULTIPLO FOTO/PDF RICETTE MMG --- */
+        async function caricaFilesMultipli(inputId) {
+            const el = document.getElementById(inputId);
+            const files = el?.files;
+            if(!files || files.length === 0) return [];
+            const risultati = [];
+            for(let i = 0; i < files.length; i++) {
+                const f = files[i];
+                const ref = fbStorage.ref().child(`uploads/terapie/${Date.now()}_${i}_${f.name}`);
+                await ref.put(f);
+                const url = await ref.getDownloadURL();
+                risultati.push({ nome: f.name, dati: url });
+            }
+            return risultati;
+        }
+
+        async function aggiungiTerapia() {
+            const ospId = document.getElementById('terapia_ospite_selettore').value;
+            const farmaco = document.getElementById('terapia_farmaco').value.trim();
+            const pos = document.getElementById('terapia_posologia').value.trim();
+            const orariChecked = Array.from(document.querySelectorAll('.terapia-orario-chk:checked')).map(c => c.value);
+
+            if(!ospId) return alert("Seleziona prima un ospite!");
+            if(!puoGestireTerapia) return alert("Il tuo profilo non può modificare la terapia.");
+            if(!farmaco || !pos || orariChecked.length === 0) {
+                return alert("⚠️ Compila il Nome del Farmaco, la Posologia e spunta almeno una Fascia Oraria!");
+            }
+
+            const btn = document.getElementById('btn-salva-terapia');
+            btn.disabled = true;
+            btn.innerText = "⏳ Caricamento prescrizione in corso...";
+
+            const editId = document.getElementById('terapia_edit_id').value;
+            if (editId) { try { await salvaModificaTerapia(editId, farmaco, pos, orariChecked); } finally { btn.disabled = false; } return; }
+            try {
+                const allegati = await caricaFilesMultipli('terapia_files_multi');
+                const opName = operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}`.trim() : "Medico/Inf.";
+                const idRec = Date.now();
+
+                const record = {
+                    id: idRec,
+                    ospite_id: ospId,
+                    farmaco: farmaco,
+                    posologia: pos,
+                    orari: orariChecked,
+                    medico: opName,
+                    allegati: allegati,
+                    file: allegati.length > 0 ? allegati[0] : null
+                };
+                if (orariChecked.includes('Al bisogno')) {
+                    const mx = parseInt(document.getElementById('terapia_prn_max').value, 10);
+                    const iv = parseFloat(document.getElementById('terapia_prn_intervallo').value);
+                    const ind = document.getElementById('terapia_prn_indicazione').value.trim();
+                    record.prn = { dose_max_24h: mx > 0 ? mx : null, intervallo_ore: iv > 0 ? iv : null, indicazione: ind || null };
+                }
+
+                await fbDb.ref(`gestionale_db/terapie/${idRec}`).set(record);
+
+                // Audit Log
+                const osp = dbOspiti.find(o => String(o.id) === String(ospId));
+                const logId = Date.now() + 1;
+                await fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({
+                    id: logId,
+                    timestamp: new Date().toISOString(),
+                    operatore_id: operatoreCorrente ? operatoreCorrente.id : "MED",
+                    operatore_nome: opName,
+                    ospite_id: String(ospId),
+                    ospite_nome: osp ? osp.nome : "Ospite",
+                    tipo_operazione: "INSERIMENTO",
+                    modulo: "TERAPIA FARMACOLOGICA",
+                    dettaglio: `Prescritto ${farmaco} (${pos}) con ${allegati.length} allegati MMG`
+                });
+
+                document.getElementById('terapia_farmaco').value = '';
+                document.getElementById('terapia_posologia').value = '';
+                document.getElementById('terapia_files_multi').value = '';
+                document.querySelectorAll('.terapia-orario-chk').forEach(c => c.checked = false);
+                ['terapia_prn_max','terapia_prn_intervallo','terapia_prn_indicazione'].forEach(i => document.getElementById(i).value = '');
+                aggiornaPrnBox();
+                alert("✅ Farmaco e prescrizioni MMG salvati con successo!");
+            } catch(err) {
+                alert("❌ Errore salvataggio: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "💾 Salva Farmaco e Allegati in Cartella";
+            }
+        }
+
+        /* ---------- MODIFICA DI UN FARMACO (resta lo stesso farmaco: le dosi già registrate restano collegate) ---------- */
+        function modificaFarmaco(id) {
+            if (!puoGestireTerapia) return alert("Il tuo profilo non può modificare la terapia.");
+            const t = dbTerapie.find(x => String(x.id) === String(id)); if (!t) return;
+            document.getElementById('terapia_edit_id').value = t.id;
+            document.getElementById('terapia_farmaco').value = t.farmaco || '';
+            document.getElementById('terapia_posologia').value = t.posologia || '';
+            document.querySelectorAll('.terapia-orario-chk').forEach(c => c.checked = (t.orari || []).includes(c.value));
+            const prn = t.prn || {};
+            document.getElementById('terapia_prn_max').value = prn.dose_max_24h || '';
+            document.getElementById('terapia_prn_intervallo').value = prn.intervallo_ore || '';
+            document.getElementById('terapia_prn_indicazione').value = prn.indicazione || '';
+            aggiornaPrnBox();
+            document.getElementById('btn-salva-terapia').innerText = '💾 Salva le modifiche al farmaco';
+            document.getElementById('btn-annulla-modifica-ter').style.display = '';
+            const box = document.getElementById('box-aggiungi-terapia'); box.style.outline = '3px solid #f59e0b';
+            box.querySelector('h3').innerText = '✏️ Modifica farmaco: ' + (t.farmaco || '');
+            box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function annullaModificaTerapia() {
+            document.getElementById('terapia_edit_id').value = '';
+            ['terapia_farmaco','terapia_posologia','terapia_files_multi','terapia_prn_max','terapia_prn_intervallo','terapia_prn_indicazione'].forEach(i => document.getElementById(i).value = '');
+            document.querySelectorAll('.terapia-orario-chk').forEach(c => c.checked = false); aggiornaPrnBox();
+            document.getElementById('btn-salva-terapia').innerText = '💾 Salva Farmaco e Allegati in Cartella';
+            document.getElementById('btn-annulla-modifica-ter').style.display = 'none';
+            const box = document.getElementById('box-aggiungi-terapia'); box.style.outline = '';
+            box.querySelector('h3').innerText = '➕ Prescrizione Nuovo Farmaco dal Prontuario (Medici / Infermieri / Amministrazione)';
+        }
+        async function salvaModificaTerapia(id, farmaco, pos, orari) {
+            const t = dbTerapie.find(x => String(x.id) === String(id)); if (!t) return alert('Farmaco non trovato.');
+            const btn = document.getElementById('btn-salva-terapia'); btn.innerText = '⏳ Salvataggio modifiche...';
+            try {
+                const nuovi = await caricaFilesMultipli('terapia_files_multi');
+                const prima = { farmaco: t.farmaco || '', posologia: t.posologia || '', orari: t.orari || [], prn: t.prn || null };
+                const upd = { farmaco, posologia: pos, orari, modificato_il: new Date().toISOString(), modificato_da: nomeOp() };
+                if (orari.includes('Al bisogno')) {
+                    const mx = parseInt(document.getElementById('terapia_prn_max').value, 10), iv = parseFloat(document.getElementById('terapia_prn_intervallo').value), ind = document.getElementById('terapia_prn_indicazione').value.trim();
+                    upd.prn = { dose_max_24h: mx > 0 ? mx : null, intervallo_ore: iv > 0 ? iv : null, indicazione: ind || null };
+                } else upd.prn = null;
+                if (nuovi.length) { const vecchi = Array.isArray(t.allegati) ? t.allegati : (t.file && t.file.dati ? [t.file] : []); upd.allegati = vecchi.concat(nuovi); if (!t.file) upd.file = upd.allegati[0]; }
+                const storico = (Array.isArray(t.storico_modifiche) ? t.storico_modifiche : []).concat([Object.assign({ fino_al: upd.modificato_il, modificato_da: upd.modificato_da }, prima)]).slice(-20);
+                upd.storico_modifiche = storico;
+                await fbDb.ref(`gestionale_db/terapie/${id}`).update(upd);
+                const diff = [];
+                if (prima.farmaco !== farmaco) diff.push(`farmaco «${prima.farmaco}» → «${farmaco}»`);
+                if (prima.posologia !== pos) diff.push(`posologia «${prima.posologia}» → «${pos}»`);
+                if (prima.orari.join(',') !== orari.join(',')) diff.push(`orari «${prima.orari.join(', ')}» → «${orari.join(', ')}»`);
+                if (nuovi.length) diff.push(`${nuovi.length} nuovi allegati`);
+                await auditTer('MODIFICA', t.ospite_id, `Modificata terapia ${farmaco}: ${diff.join('; ') || 'limiti al bisogno'}`);
+                annullaModificaTerapia();
+                alert('✅ Modifica salvata. La versione precedente resta nello storico del farmaco.');
+            } catch (e) { alert('❌ Errore salvataggio: ' + e.message); }
+            finally { btn.innerText = document.getElementById('terapia_edit_id').value ? '💾 Salva le modifiche al farmaco' : '💾 Salva Farmaco e Allegati in Cartella'; }
+        }
+
+        /* ---------- SOSPENSIONE / RIPRESA ---------- */
+        let sospId = null;
+        function sospendiFarmaco(id) {
+            if (!puoGestireTerapia) return alert("Il tuo profilo non può sospendere la terapia.");
+            const t = dbTerapie.find(x => String(x.id) === String(id)); if (!t) return;
+            sospId = id;
+            const n = new Date(); const loc = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            document.getElementById('sosp-farmaco').innerText = `${t.farmaco} — ${t.posologia} (${(t.orari || []).join(', ')})`;
+            document.getElementById('sosp-motivo').value = ''; document.getElementById('sosp-dal').value = loc; document.getElementById('sosp-al').value = ''; document.getElementById('sosp-disposto').value = '';
+            document.getElementById('modal-sosp').style.display = 'flex';
+            setTimeout(() => document.getElementById('sosp-motivo').focus(), 50);
+        }
+        function chiudiSospensione() { document.getElementById('modal-sosp').style.display = 'none'; sospId = null; }
+        async function confermaSospensione() {
+            const t = dbTerapie.find(x => String(x.id) === String(sospId)); if (!t) return chiudiSospensione();
+            const motivo = document.getElementById('sosp-motivo').value.trim(), dalL = document.getElementById('sosp-dal').value, al = document.getElementById('sosp-al').value, disp = document.getElementById('sosp-disposto').value.trim();
+            if (!motivo) return alert('Scrivi il motivo della sospensione.');
+            if (!dalL) return alert('Indica da quando è sospeso.');
+            const dal = new Date(dalL).toISOString();
+            if (al && al < dalL.slice(0, 10)) return alert('La data di fine è prima dell\'inizio.');
+            const sosp = { dal, al: al || null, motivo, disposto_da: disp || null, registrato_da: nomeOp(), registrato_il: new Date().toISOString() };
+            try {
+                await fbDb.ref(`gestionale_db/terapie/${t.id}`).update({ sospensione: sosp, storico_sospensioni: (Array.isArray(t.storico_sospensioni) ? t.storico_sospensioni : []).concat([sosp]).slice(-30) });
+                await auditTer('MODIFICA', t.ospite_id, `Sospeso ${t.farmaco} dal ${new Date(dal).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${al ? ' al ' + al.split('-').reverse().join('/') : ' (fino a ripresa)'} — motivo: ${motivo}${disp ? ' — disposto da ' + disp : ''}`);
+                chiudiSospensione();
+            } catch (e) { alert('❌ Errore: ' + e.message); }
+        }
+        async function riprendiFarmaco(id) {
+            if (!puoGestireTerapia) return alert("Il tuo profilo non può modificare la terapia.");
+            const t = dbTerapie.find(x => String(x.id) === String(id)); if (!t || !t.sospensione) return;
+            if (!confirm(`Riprendere la somministrazione di ${t.farmaco} da adesso?`)) return;
+            const ora = new Date().toISOString();
+            const st = (Array.isArray(t.storico_sospensioni) ? t.storico_sospensioni.slice() : []);
+            if (st.length) st[st.length - 1] = Object.assign({}, st[st.length - 1], { ripreso_il: ora, ripreso_da: nomeOp() });
+            try {
+                await fbDb.ref(`gestionale_db/terapie/${t.id}`).update({ sospensione: null, storico_sospensioni: st });
+                await auditTer('MODIFICA', t.ospite_id, `Ripresa la somministrazione di ${t.farmaco} (era sospeso: ${t.sospensione.motivo || '-'})`);
+            } catch (e) { alert('❌ Errore: ' + e.message); }
+        }
+        function etichettaSospensione(t) {
+            const s = t.sospensione; if (!s || !s.dal) return '';
+            const dal = new Date(s.dal), fine = s.al ? Date.parse(s.al + 'T23:59:59') : null;
+            if (fine && Date.now() > fine) return `<div class="badge-mod">⏸️ era sospeso dal ${dal.toLocaleDateString('it-IT')} al ${s.al.split('-').reverse().join('/')} (concluso)</div>`;
+            const quando = dal.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+            if (Date.now() < dal.getTime()) return `<div class="badge-sosp prog">⏸️ SOSPENSIONE PROGRAMMATA dal ${quando}${s.al ? ' al ' + s.al.split('-').reverse().join('/') : ''}<br>${escT(s.motivo)}</div>`;
+            return `<div class="badge-sosp">⏸️ SOSPESO dal ${quando}${s.al ? ' al ' + s.al.split('-').reverse().join('/') : ' (fino a ripresa)'}<br>Motivo: ${escT(s.motivo)}${s.disposto_da ? '<br>Disposto da: ' + escT(s.disposto_da) : ''}</div>`;
+        }
+
+        function eliminaFarmaco(id) {
+            if(!confirm("Rimuovere questo farmaco dalla scheda terapeutica dell'ospite?\n\nUna copia della prescrizione verrà conservata nell'archivio delle registrazioni eliminate e l'operazione sarà registrata nell'audit.")) return;
+            const rec = dbTerapie.find(t => String(t.id) === String(id));
+            if (!rec) return;
+            const opNome = operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}`.trim() : "Sistema";
+            const osp = dbOspiti.find(o => String(o.id) === String(rec.ospite_id));
+            const logId = Date.now() + Math.floor(Math.random() * 1000);
+            fbDb.ref(`gestionale_db/archivio_eliminati/terapie_${id}`).set({
+                tabella: 'terapie',
+                id_originale: id,
+                eliminato_il: new Date().toISOString(),
+                eliminato_da: opNome,
+                contenuto: rec
+            }).then(() => fbDb.ref(`gestionale_db/terapie/${id}`).remove())
+              .then(() => fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({
+                    id: logId,
+                    timestamp: new Date().toISOString(),
+                    operatore_id: operatoreCorrente ? operatoreCorrente.id : "NON_ID",
+                    operatore_nome: operatoreCorrente ? `${opNome} [${operatoreCorrente.incarico || '-'}]` : "Sistema",
+                    ospite_id: String(rec.ospite_id || '-'),
+                    ospite_nome: osp ? osp.nome : "Ospite",
+                    tipo_operazione: "CANCELLAZIONE",
+                    modulo: "TERAPIA FARMACOLOGICA",
+                    dettaglio: `Rimosso dalla scheda: ${rec.farmaco || rec.nome || 'farmaco'} (${rec.posologia || '-'}); copia in archivio_eliminati`
+              }))
+              .catch(e => alert("Errore durante la rimozione: " + e.message));
+        }
+
+        /* --- RENDERIZZAZIONE SCHEDA DELL'OSPITE SELEZIONATO --- */
+        function aggiornaVistaTerapia() {
+            const ospId = document.getElementById('terapia_ospite_selettore').value;
+            const cont = document.getElementById('terapia_content');
+            const msg = document.getElementById('messaggio-seleziona-ospite');
+
+            if(!ospId) {
+                cont.style.display = 'none';
+                msg.style.display = 'block';
+                const b0 = document.getElementById('banner-ospite'); if (b0) b0.style.display = 'none';
+                document.getElementById('terapia_ospite_selettore').classList.remove('osp-m', 'osp-f');
+                return;
+            }
+            cont.style.display = 'block';
+            msg.style.display = 'none';
+            const ospSel = dbOspiti.find(o => String(o.id) === String(ospId)), sxSel = sessoOspite(ospSel);
+            const ban = document.getElementById('banner-ospite');
+            ban.className = 'no-print' + (sxSel ? ' osp-' + sxSel : ''); ban.style.display = 'block';
+            ban.innerHTML = `${sxSel === 'f' ? '♀' : sxSel === 'm' ? '♂' : '👤'} ${escT(ospSel ? ospSel.nome : '')} <small style="font-weight:600; opacity:.8;">${sxSel === 'f' ? 'donna' : sxSel === 'm' ? 'uomo' : ''}${ospSel && ospSel.cf ? ' · CF ' + escT(ospSel.cf) : ''}</small>`;
+            const selT = document.getElementById('terapia_ospite_selettore'); selT.classList.remove('osp-m', 'osp-f'); if (sxSel) selT.classList.add('osp-' + sxSel);
+
+            const farmaciOspite = dbTerapie.filter(t => String(t.ospite_id) === String(ospId));
+            const tbodyT = document.getElementById('tabella-terapie');
+            tbodyT.innerHTML = '';
+
+            if(farmaciOspite.length === 0) {
+                tbodyT.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:#64748b;">Nessun farmaco attualmente prescritto per questo ospite.</td></tr>';
+            } else {
+                farmaciOspite.forEach(f => {
+                    // Normalizza vecchi allegati singoli + nuovi allegati multipli
+                    let listaFiles = [];
+                    if(Array.isArray(f.allegati) && f.allegati.length > 0) {
+                        listaFiles = f.allegati;
+                    } else if(f.file && f.file.dati) {
+                        listaFiles = [f.file];
+                    }
+
+                    let htmlThumbs = '<span style="color:#94a3b8; font-size:12px;">Nessuna ricetta allegata</span>';
+                    if(listaFiles.length > 0) {
+                        htmlThumbs = `<div class="thumbs-container">` + listaFiles.map((al, idx) => {
+                            const isPdf = (al.nome || al.dati || '').toLowerCase().includes('.pdf');
+                            const safeTitle = `${f.farmaco.replace(/'/g, "\\'")} - Ricetta #${idx+1}`;
+                            if(isPdf) {
+                                return `<div class="thumb-ricetta" onclick="apriViewerRicetta('${al.dati}', '${safeTitle}')">
+                                    <div class="thumb-pdf-badge">PDF</div>
+                                    <span style="font-size:11.5px; font-weight:bold; color:#0284c7;">Ricetta #${idx+1}</span>
+                                </div>`;
+                            } else {
+                                return `<div class="thumb-ricetta" onclick="apriViewerRicetta('${al.dati}', '${safeTitle}')">
+                                    <img src="${al.dati}" alt="Ricetta">
+                                    <span style="font-size:11.5px; font-weight:bold; color:#0f766e;">Foto #${idx+1} 🔎</span>
+                                </div>`;
+                            }
+                        }).join('') + `</div>`;
+                    }
+
+                    const sospOra = terSospesa(f);
+                    const mod = f.modificato_il ? `<div class="badge-mod">✏️ modificato il ${new Date(f.modificato_il).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })} da ${escT(f.modificato_da || '-')}</div>` : '';
+                    const azioni = puoGestireTerapia ? `<div class="azioni-ter">
+                            <button class="btn btn-primary btn-sm" onclick="modificaFarmaco(${f.id})" title="Modifica posologia, orari, limiti">✏️ Modifica</button>
+                            ${f.sospensione && (sospOra || Date.now() < Date.parse(f.sospensione.dal)) ? `<button class="btn btn-success btn-sm" onclick="riprendiFarmaco(${f.id})">▶️ Riprendi</button>` : `<button class="btn btn-warning btn-sm" onclick="sospendiFarmaco(${f.id})">⏸️ Sospendi</button>`}
+                            <button class="btn btn-danger btn-sm" onclick="eliminaFarmaco(${f.id})" title="Elimina dalla scheda">🗑️</button></div>` : '<small style="color:#94a3b8;">sola lettura</small>';
+                    tbodyT.insertAdjacentHTML('beforeend', `<tr class="${sospOra ? 'ter-sospesa' : ''}">
+                        <td><strong style="font-size:14.5px; color:#0f172a;">${escT(f.farmaco)}</strong>${etichettaSospensione(f)}${mod}</td>
+                        <td>${escT(f.posologia)}</td>
+                        <td><span style="font-weight:bold; color:#0f766e;">${escT((f.orari || []).join(', '))}</span></td>
+                        <td><small>${escT(f.medico || 'Medico')}</small></td>
+                        <td class="no-print" style="text-align:center;">${azioni}</td>
+                    </tr>`);
+                });
+            }
+
+            // Tabella Fasce Orarie con stato delle dosi registrate dal tablet
+            renderSomministrazioni(ospId, farmaciOspite);
+        }
+
+        /* --- SOMMINISTRAZIONI: PROSPETTO, DOSI SALTATE, AL BISOGNO --- */
+        const FASCE_TER = { 'Colazione': 480, 'Pranzo': 720, 'Cena': 1140, 'Notte': 1320 };
+        const escT = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const dataLoc = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        function aggiornaPrnBox() {
+            const on = !!document.querySelector('.terapia-orario-chk[value="Al bisogno"]:checked');
+            document.getElementById('prn-box').style.display = on ? 'flex' : 'none';
+        }
+        // Stato di una dose: 'ok' | 'no' | 'mancante' | 'attesa' | 'prima' (prima della prescrizione)
+        function statoDose(t, data, fascia, ora) {
+            const s = dbSomm.find(x => String(x.terapia_id) === String(t.id) && x.data === data && x.fascia === fascia);
+            if (s) return { tipo: s.stato === 'Somministrata' ? 'ok' : 'no', s };
+            const min = FASCE_TER[fascia];
+            if (min != null) { const p = data.split('-').map(Number); const ms = new Date(p[0], p[1] - 1, p[2], Math.floor(min / 60), min % 60).getTime(); if (terSospesa(t, ms)) return { tipo: 'sospesa' }; }
+            const tol = Number(cfgOss.terapia_tolleranza_min) || 60;
+            const creato = new Date(Number(t.id));
+            if (!isNaN(creato.getTime())) {
+                const cd = dataLoc(creato), cm = creato.getHours() * 60 + creato.getMinutes();
+                if (data < cd || (data === cd && min <= cm)) return { tipo: 'prima' };
+            }
+            const oggi = dataLoc(new Date());
+            if (data < oggi) return { tipo: 'mancante' };
+            if (data === oggi) return { tipo: ora > min + tol ? 'mancante' : 'attesa' };
+            return { tipo: 'attesa' };
+        }
+        function chipDose(st) {
+            if (st.tipo === 'ok') return `<div class="chip-t ok">✓ ${escT(st.s.ora)} · ${escT((st.s.operatore || '').split(' ').map(p => p[0]).join('').toUpperCase())}</div>`;
+            if (st.tipo === 'no') return `<div class="chip-t warn" title="${escT(st.s.motivo)}">✗ ${escT(st.s.motivo)}</div>`;
+            if (st.tipo === 'mancante') return '<div class="chip-t muted">—</div>'; /* nessun avviso: la somministrazione non è prevista */
+            if (st.tipo === 'prima') return '<div class="chip-t muted">—</div>';
+            if (st.tipo === 'sospesa') return '<div class="chip-t warn">⏸️ Sospeso</div>';
+            return '<div class="chip-t muted">Da dare</div>';
+        }
+        function renderSomministrazioni(ospId, farmaciOspite) {
+            const campoData = document.getElementById('prospetto_data');
+            const oggi = dataLoc(new Date());
+            if (!campoData.value) campoData.value = oggi;
+            const dataP = campoData.value;
+            const now = new Date(); const minNow = now.getHours() * 60 + now.getMinutes();
+
+            const tbodyS = document.getElementById('tbody-somministrazioni');
+            if (farmaciOspite.length === 0) {
+                tbodyS.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:15px; color:#64748b;">Nessun farmaco in fascia oraria.</td></tr>';
+            } else {
+                let riga = '<tr>';
+                ['Colazione', 'Pranzo', 'Cena', 'Notte', 'Al bisogno'].forEach(orario => {
+                    const fList = farmaciOspite.filter(f => (f.orari || []).includes(orario));
+                    let htmlList = fList.map(f => {
+                        let extra = '';
+                        if (orario === 'Al bisogno') {
+                            const prn = f.prn || {};
+                            const dosi = dbSomm.filter(x => String(x.terapia_id) === String(f.id) && x.fascia === 'Al bisogno' && x.data === dataP).sort((a, b) => String(a.ora).localeCompare(String(b.ora)));
+                            const lim = [prn.dose_max_24h ? `max ${prn.dose_max_24h}/24 h` : '', prn.intervallo_ore ? `ogni ≥ ${prn.intervallo_ore} h` : '', prn.indicazione || ''].filter(Boolean).join(' · ');
+                            extra = (lim ? `<div style="font-size:11.5px; color:#b91c1c;">${escT(lim)}</div>` : '')
+                                + (dosi.length ? `<div class="chip-t ok">${dosi.length} ${dosi.length === 1 ? 'dose' : 'dosi'}: ${dosi.map(d => escT(d.ora)).join(', ')}</div>` : '<div class="chip-t muted">Nessuna dose</div>');
+                        } else {
+                            extra = chipDose(statoDose(f, dataP, orario, dataP === oggi ? minNow : 9999));
+                        }
+                        const sospF = terSospesa(f);
+                        if (orario === 'Al bisogno' && sospF) extra += '<div class="chip-t warn">⏸️ Sospeso</div>';
+                        return `<div style="padding:8px; border-bottom:1px solid #cbd5e1; background:${sospF ? '#f1f5f9' : '#fff'}; margin-bottom:4px; border-radius:4px;">
+                            <strong style="color:${sospF ? '#64748b' : '#0f172a'}; ${sospF ? 'text-decoration:line-through;' : ''}">${escT(f.farmaco)}</strong><br>
+                            <small style="color:#475569;">${escT(f.posologia)}</small>${extra}
+                        </div>`;
+                    }).join('');
+                    if (!htmlList) htmlList = '<div style="color:#94a3b8; text-align:center; padding:10px;">-</div>';
+                    riga += `<td style="vertical-align:top; background:#f8fafc;">${htmlList}</td>`;
+                });
+                tbodyS.innerHTML = riga + '</tr>';
+            }
+
+            // Dosi non somministrate / non registrate negli ultimi 7 giorni
+            const righe = [];
+            for (let g = 0; g < 7; g++) {
+                const d = new Date(); d.setDate(d.getDate() - g); const ds = dataLoc(d);
+                farmaciOspite.forEach(f => {
+                    (f.orari || []).concat((f.storico_modifiche || []).flatMap(x => x.orari || [])).filter((o, i, a) => FASCE_TER[o] && a.indexOf(o) === i).forEach(o => {
+                        if (!orariAl(f, msFascia(ds, FASCE_TER[o])).includes(o)) return;
+                        const st = statoDose(f, ds, o, ds === oggi ? minNow : 9999);
+                        if (st.tipo === 'no') righe.push({ ds, o, f, esito: `<span style="color:#b45309; font-weight:bold;">Non somministrata</span>: ${escT(st.s.motivo)}`, op: st.s.operatore, ord: FASCE_TER[o] });
+                        if (st.tipo === 'mancante') righe.push({ ds, o, f, esito: '<span style="color:#b91c1c; font-weight:bold;">Non registrata</span> (nessuna registrazione dal tablet)', op: '-', ord: FASCE_TER[o] });
+                    });
+                });
+            }
+            righe.sort((a, b) => b.ds.localeCompare(a.ds) || b.ord - a.ord);
+            /* sezione «dosi non somministrate» tolta: nella residenza servita la somministrazione non è prevista */
+
+            // Al bisogno: ultimi 7 giorni + riepilogo 24 ore
+            const lim7 = new Date(); lim7.setDate(lim7.getDate() - 6); const da = dataLoc(lim7);
+            const prnRec = dbSomm.filter(x => x.fascia === 'Al bisogno' && String(x.ospite_id) === String(ospId) && x.data >= da)
+                .sort((a, b) => (b.data + b.ora).localeCompare(a.data + a.ora));
+            document.getElementById('tbody-prn').innerHTML = prnRec.length === 0
+                ? '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b;">Nessuna dose al bisogno registrata negli ultimi 7 giorni.</td></tr>'
+                : prnRec.map(x => `<tr><td>${x.data.split('-').reverse().join('/')} ${escT(x.ora)}</td><td>${escT(x.farmaco)}</td><td>${escT(x.indicazione)}</td><td>${escT(x.nota)}</td><td>${escT(x.operatore)}</td><td>${x.fuori_limiti ? '<b style="color:#b91c1c;">Oltre i limiti indicati</b>' : 'Nei limiti'}</td></tr>`).join('');
+            const lim24 = Date.now() - 24 * 3600 * 1000;
+            document.getElementById('prn-riepilogo').innerHTML = farmaciOspite.filter(f => (f.orari || []).includes('Al bisogno')).map(f => {
+                const n = prnRec.filter(x => String(x.terapia_id) === String(f.id) && new Date(x.data + 'T' + x.ora + ':00').getTime() >= lim24).length;
+                const mx = f.prn && f.prn.dose_max_24h;
+                return `<span class="chip-t ${mx && n >= mx ? 'bad' : 'ok'}" style="display:inline-block; margin-right:8px;">${escT(f.farmaco)}: ${n} dosi nelle ultime 24 h${mx ? ' (max ' + mx + ')' : ''}</span>`;
+            }).join('') || '<small style="color:#64748b;">Nessun farmaco al bisogno prescritto.</small>';
+        }
+
+        /* --- VISUALIZZATORE E STAMPA SINGOLA RICETTA MMG --- */
+        function apriViewerRicetta(url, titolo) {
+            ricettaAttivaUrl = url;
+            ricettaAttivaTitolo = titolo || "Prescrizione MMG";
+            document.getElementById('viewer-titolo').innerText = `📄 ${ricettaAttivaTitolo}`;
+            document.getElementById('btn-download-ricetta').href = url;
+
+            const box = document.getElementById('viewer-box');
+            const isPdf = url.toLowerCase().includes('.pdf');
+            if(isPdf) {
+                box.innerHTML = `<iframe src="${url}" style="width:100%; height:100%; border:none;"></iframe>`;
+            } else {
+                box.innerHTML = `<img src="${url}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;">`;
+            }
+            document.getElementById('modal-viewer-ricetta').style.display = 'flex';
+        }
+
+        function chiudiViewerRicetta() {
+            document.getElementById('modal-viewer-ricetta').style.display = 'none';
+            ricettaAttivaUrl = null;
+        }
+
+        function stampaRicettaCorrente() {
+            if(!ricettaAttivaUrl) return;
+            const ospId = document.getElementById('terapia_ospite_selettore').value;
+            const osp = dbOspiti.find(o => String(o.id) === String(ospId));
+            const nomeOsp = osp ? `${osp.nome} (CF: ${osp.cf || '-'})` : "Ospite";
+
+            if(ricettaAttivaUrl.toLowerCase().includes('.pdf')) {
+                window.open(ricettaAttivaUrl, '_blank');
+                return;
+            }
+
+            const w = window.open('', '_blank');
+            w.document.write(`
+                <html>
+                <head><meta charset="utf-8"><title>Stampa Ricetta MMG - ${nomeOsp}</title></head>
+                <body style="font-family:'Times New Roman',serif; margin:12mm; text-align:center;">
+                    <div style="border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:15px;">
+                        <h2 style="margin:0; color:#0f766e; text-transform:uppercase;">Residenza Servita per Anziani "Ponte D'Oro"</h2>
+                        <p style="margin:4px 0 0 0; font-size:10.5pt;">Via Sardegna 10, 05100 Terni (TR) • Copia della prescrizione del Medico di Medicina Generale</p>
+                        <p style="margin:6px 0 0 0; font-weight:bold; font-size:11pt;">OSPITE: ${nomeOsp} • ${ricettaAttivaTitolo}</p>
+                    </div>
+                    <img src="${ricettaAttivaUrl}" style="max-width:98%; max-height:80vh; object-fit:contain;">
+                    <script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script>
+                </body>
+                </html>
+            `);
+            w.document.close();
+        }
+
+        /* --- STAMPA: SOLO LO SCHEMA DEI FARMACI (non tutta la pagina) --- */
+        function stampaSchedaTerapia() {
+            const ospId = document.getElementById('terapia_ospite_selettore').value;
+            if(!ospId) return alert("⚠️ Seleziona prima un ospite per stampare la sua Scheda Terapeutica!");
+            const osp = dbOspiti.find(o => String(o.id) === String(ospId)) || {};
+            const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const fD = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? String(v).split('-').reverse().join('/') : d.toLocaleDateString('it-IT'); };
+            const sue = dbTerapie.filter(t => String(t.ospite_id) === String(ospId)).sort((a, b) => String(a.farmaco).localeCompare(String(b.farmaco)));
+            const attive = sue.filter(t => !terSospesa(t)), sospese = sue.filter(t => terSospesa(t));
+            const FAS = ['Colazione', 'Pranzo', 'Cena', 'Notte'];
+            const riga = t => {
+                const o = t.orari || [], prn = t.prn || {};
+                const lim = o.includes('Al bisogno') ? ['AB', prn.dose_max_24h ? 'max ' + prn.dose_max_24h + '/24h' : '', prn.intervallo_ore ? 'ogni ' + prn.intervallo_ore + 'h' : '', prn.indicazione || ''].filter(Boolean).join(' · ') : '';
+                return `<tr><td class="far">${E(t.farmaco)}</td><td>${E(t.posologia)}</td>${FAS.map(f => `<td class="x">${o.includes(f) ? '●' : ''}</td>`).join('')}<td class="ab">${E(lim)}</td></tr>`;
+            };
+            const op = operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''}`.trim() : '';
+            let box = document.getElementById('stampa-schema');
+            if (!box) { box = document.createElement('div'); box.id = 'stampa-schema'; document.body.appendChild(box); }
+            box.innerHTML = `
+                <div class="ss-testa"><div><div class="ss-res">Residenza Servita per Anziani «Ponte D'Oro»</div><div class="ss-sub">Via Sardegna 10 – Terni</div></div>
+                    <div class="ss-tit">SCHEDA TERAPIA</div></div>
+                <div class="ss-osp"><div>Ospite: <b>${E(osp.nome || '')}</b></div><div>${osp.dob ? 'Nato/a il ' + E(fD(osp.dob)) : ''}${osp.cf ? ' · CF ' + E(osp.cf) : ''}</div><div>Data: <b>${new Date().toLocaleDateString('it-IT')}</b></div></div>
+                <table class="ss-tab"><thead><tr><th style="width:27%">Farmaco</th><th style="width:27%">Posologia / via</th><th>☕ 08:00</th><th>🍝 12:00</th><th>🍲 19:00</th><th>🌙 22:00</th><th style="width:16%">Al bisogno</th></tr></thead>
+                <tbody>${attive.length ? attive.map(riga).join('') : '<tr><td colspan="7" style="text-align:center;padding:14px;">Nessun farmaco in terapia.</td></tr>'}</tbody></table>
+                ${sospese.length ? `<div class="ss-sosp"><b>Farmaci sospesi alla data di stampa</b> (non somministrare): ${sospese.map(t => `${E(t.farmaco)} – dal ${E(fD(t.sospensione.dal))}${t.sospensione.al ? ' al ' + E(fD(t.sospensione.al)) : ''}${t.sospensione.motivo ? ' (' + E(t.sospensione.motivo) + ')' : ''}`).join('; ')}</div>` : ''}
+                <div class="ss-firme"><div>Il medico curante</div><div>Il direttore sanitario / infermiere${op ? '<br><small>(stampata da ' + E(op) + ')</small>' : ''}</div></div>`;
+            document.body.classList.add('stampa-solo-schema');
+            const fine = () => { document.body.classList.remove('stampa-solo-schema'); window.removeEventListener('afterprint', fine); };
+            window.addEventListener('afterprint', fine);
+            setTimeout(() => { window.print(); setTimeout(fine, 1500); }, 60);
+            if (typeof auditTer === 'function') auditTer('STAMPA', ospId, `Stampata la scheda terapia (${attive.length} farmaci${sospese.length ? ', ' + sospese.length + ' sospesi' : ''})`);
+        }
+    </script>
+<script src="terapia_import_scheda.js"></script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lettera di dimissione - Residenza Ponte D'Oro</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Times New Roman', Times, serif; background: #e2e8f0; color: #000; margin: 0; padding: 18px; font-size: 11.5pt; line-height: 1.45; }
+        .controls { max-width: 210mm; margin: 0 auto 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-family: Arial, sans-serif; }
+        .controls .btn { padding: 11px 18px; font-size: 15px; font-weight: 700; cursor: pointer; border: 0; border-radius: 8px; background: #0f766e; color: #fff; text-decoration: none; }
+        .controls .btn.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+        .controls .nota { font-size: 13px; color: #475569; flex: 1; min-width: 220px; }
+        #salvato { font-size: 13px; color: #15803d; font-weight: 700; }
+        .page { background: #fff; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 16mm 17mm; box-shadow: 0 2px 14px rgba(0,0,0,.12); }
+        .testa { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 14px; }
+        .testa .res { font-size: 16pt; font-weight: 700; color: #0f766e; text-transform: uppercase; letter-spacing: .3px; }
+        .testa .sub { font-size: 10pt; }
+        .testa .dx { text-align: right; font-size: 10pt; }
+        .dest { margin: 6px 0 12px auto; width: 60%; font-size: 11pt; }
+        .oggetto { font-weight: 700; font-size: 12.5pt; margin: 8px 0 12px; }
+        .anag { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; border: 1px solid #94a3b8; background: #f8fafc; padding: 9px 12px; margin-bottom: 12px; font-size: 10.5pt; }
+        .anag div b { font-weight: 700; }
+        h3 { font-size: 11.5pt; margin: 14px 0 5px; padding-bottom: 3px; border-bottom: 1px solid #94a3b8; text-transform: uppercase; letter-spacing: .3px; }
+        .campo { width: 100%; border: 1px dashed #94a3b8; background: #fffbeb; font-family: inherit; font-size: 11pt; line-height: 1.45; padding: 6px 8px; resize: vertical; min-height: 44px; border-radius: 4px; }
+        .campo-txt { white-space: pre-wrap; display: none; }
+        input.campo { min-height: 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 4px 0; }
+        th, td { border: 1px solid #64748b; padding: 4px 6px; text-align: left; vertical-align: middle; }
+        th { background: #f1f5f9; font-size: 9.5pt; }
+        td.x { text-align: center; width: 7%; font-size: 12pt; }
+        .vuoto { color: #475569; font-style: italic; }
+        .sosp { font-size: 10pt; border: 1px dashed #64748b; padding: 5px 8px; margin-top: 6px; }
+        .dati-clin { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; font-size: 10.5pt; }
+        .doc-list { margin: 4px 0; padding-left: 0; list-style: none; font-size: 10.5pt; }
+        .doc-list li { margin: 2px 0; }
+        .firme { display: flex; justify-content: space-between; margin-top: 36px; page-break-inside: avoid; }
+        .firme div { width: 44%; text-align: center; font-size: 10.5pt; }
+        .firme .linea { height: 56px; border-bottom: 1px solid #000; margin: 0 6% 4px; }
+        .piede { margin-top: 18px; font-size: 8.5pt; color: #334155; border-top: 1px solid #cbd5e1; padding-top: 5px; }
+        @media print {
+            @page { size: A4 portrait; margin: 11mm 14mm 10mm; }
+            body { background: #fff; padding: 0; font-size: 10.5pt; line-height: 1.35; }
+            h3 { margin: 9px 0 4px; font-size: 10.5pt; }
+            .anag { padding: 6px 10px; margin-bottom: 8px; font-size: 10pt; }
+            .testa { margin-bottom: 8px; } .dest { margin: 2px 0 6px auto; } .oggetto { margin: 4px 0 8px; }
+            th, td { padding: 2px 5px; } .firme { margin-top: 12px; } .firme .linea { height: 38px; } .piede { margin-top: 6px; font-size: 7.5pt; } .campo-txt { margin: 0; } .dati-clin { gap: 1px 18px; }
+            body.decesso .sez-clinica { display: none !important; }
+            .controls { display: none !important; }
+            .page { width: auto; min-height: 0; padding: 0; margin: 0; box-shadow: none; }
+            .campo { display: none !important; }
+            .campo-txt { display: block !important; }
+            .campo-txt:empty::after { content: '—'; }
+            .no-print, .doc-list li.non-spuntato { display: none !important; }
+            .doc-list input { display: none; }
+            .doc-list li::before { content: '• '; }
+            .anag, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            tr, .sosp, .anag { page-break-inside: avoid; }
+            h3 { page-break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <button class="btn" onclick="stampaLettera()">🖨️ Stampa / Salva PDF</button>
+        <button class="btn sec" onclick="salvaBozza(true)">💾 Salva le note</button>
+        <span id="salvato"></span>
+        <span class="nota">I riquadri gialli si possono scrivere prima di stampare (sono già proposti con i dati del gestionale). Vengono salvati nella scheda dell'ospite.</span>
+    </div>
+
+    <div class="page">
+        <div class="testa">
+            <div><div class="res">Residenza Servita per Anziani «Ponte D'Oro»</div><div class="sub">Via Sardegna 10 – 05100 Terni (TR)</div></div>
+            <div class="dx">Terni, <b id="data-stampa"></b></div>
+        </div>
+
+        <div class="dest">
+            <textarea class="campo" id="c_destinatario" rows="2" placeholder="Destinatario (es. Al Medico di Medicina Generale / Alla struttura di destinazione / Ai familiari)"></textarea>
+            <div class="campo-txt" data-per="c_destinatario"></div>
+        </div>
+
+        <div class="oggetto" id="titolo-lettera">OGGETTO: Lettera di dimissione</div>
+
+        <div class="anag">
+            <div><b>Ospite:</b> <span id="osp-nome">Caricamento…</span></div>
+            <div><b>Codice fiscale:</b> <span id="osp-cf">—</span></div>
+            <div><b>Nato/a:</b> <span id="osp-nascita">—</span></div>
+            <div><b>Residenza:</b> <span id="osp-res">—</span></div>
+            <div><b>Ingresso in struttura:</b> <span id="osp-ingresso">—</span></div>
+            <div><b>Data di dimissione:</b> <span id="osp-uscita">—</span></div>
+            <div><b>Motivazione:</b> <span id="osp-motivo">—</span></div>
+            <div><b>Medico curante:</b> <span id="osp-mmg">—</span></div>
+            <div style="grid-column:1/3;"><b>Familiare di riferimento / AdS:</b> <span id="osp-fam">—</span></div>
+        </div>
+
+        <h3>1. Sintesi della permanenza</h3>
+        <textarea class="campo" id="c_sintesi" rows="4"></textarea>
+        <div class="campo-txt" data-per="c_sintesi"></div>
+
+        <div class="sez-clinica">
+        <h3>2. Condizioni al momento della dimissione</h3>
+        <div class="dati-clin" id="dati-clinici"></div>
+        <textarea class="campo" id="c_condizioni" rows="3" placeholder="Autonomia, mobilità, alimentazione, continenza, stato cognitivo, cute…" style="margin-top:6px;"></textarea>
+        <div class="campo-txt" data-per="c_condizioni" style="margin-top:6px;"></div>
+
+        <h3>3. Terapia farmacologica in atto alla dimissione</h3>
+        <table>
+            <thead><tr><th style="width:30%">Farmaco</th><th style="width:28%">Posologia / via</th><th>08:00</th><th>12:00</th><th>19:00</th><th>22:00</th><th style="width:14%">Al bisogno</th></tr></thead>
+            <tbody id="tbody-terapie"><tr><td colspan="7" class="vuoto">Caricamento…</td></tr></tbody>
+        </table>
+        <div id="box-sospesi"></div>
+
+        <h3>4. Ausili e indicazioni per la continuità assistenziale</h3>
+        <textarea class="campo" id="c_indicazioni" rows="3" placeholder="Ausili in uso, controlli programmati, visite prenotate, indicazioni per chi accoglie l'ospite…"></textarea>
+        <div class="campo-txt" data-per="c_indicazioni"></div>
+
+        </div>
+        <h3><span class="num-doc">5.</span> Documenti ed effetti consegnati</h3>
+        <ul class="doc-list" id="doc-list"></ul>
+        <div class="no-print" style="display:flex;gap:6px;margin-top:4px;"><input class="campo" id="doc-nuovo" placeholder="Aggiungi un documento consegnato…" style="flex:1;"><button class="btn sec" type="button" onclick="aggiungiDoc()" style="font-family:Arial;padding:6px 12px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;">➕</button></div>
+
+        <div class="chiusura" style="page-break-inside:avoid;">
+        <div class="firme">
+            <div><div class="linea"></div>Il Direttore sanitario / medico della struttura<br><small>(timbro e firma)</small></div>
+            <div><div class="linea"></div>Per ricevuta: ospite, familiare o ente<br><small id="firma-ricevuta">(nome e firma)</small></div>
+        </div>
+        <div class="piede">Documento redatto dalla Residenza Servita per Anziani «Ponte D'Oro» per la continuità assistenziale. Contiene dati personali relativi alla salute (art. 9 Reg. UE 2016/679): va consegnato solo all'interessato o alle persone e strutture autorizzate.</div>
+        </div>
+    </div>
+
+    <script>
+        firebase.initializeApp({
+            apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+            authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+            databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "residenza-ponte-d-oro"
+        });
+        const fbDb = firebase.database();
+        const $ = id => document.getElementById(id);
+        const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const fD = v => { if (!v) return ''; const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return `${m[3]}/${m[2]}/${m[1]}`; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleDateString('it-IT'); };
+        const lista = v => !v ? [] : (Array.isArray(v) ? v : Object.values(v)).filter(x => x && typeof x === 'object');
+        const ospiteId = new URLSearchParams(location.search).get('id');
+        let ospite = null, campiSalvati = {}, docs = [];
+        $('data-stampa').textContent = new Date().toLocaleDateString('it-IT');
+
+        const CAMPI = ['c_destinatario', 'c_sintesi', 'c_condizioni', 'c_indicazioni'];
+        function sincronizza() { CAMPI.forEach(id => { const t = document.querySelector(`.campo-txt[data-per="${id}"]`); if (t) t.textContent = $(id).value.trim(); }); }
+        CAMPI.forEach(id => $(id).addEventListener('input', () => { sincronizza(); $('salvato').textContent = ''; }));
+
+        function terSospesa(t) { const s = t && t.sospensione; if (!s || !s.dal) return false; const q = Date.now(), dal = Date.parse(s.dal); if (isNaN(dal) || q < dal) return false; if (s.al) { const f = Date.parse(String(s.al).length <= 10 ? s.al + 'T23:59:59' : s.al); if (!isNaN(f) && q > f) return false; } return true; }
+
+        function disegnaDocs() {
+            $('doc-list').innerHTML = docs.map((d, i) => `<li class="${d.ok ? '' : 'non-spuntato'}"><label><input type="checkbox" data-doc="${i}" ${d.ok ? 'checked' : ''}> ${E(d.t)}</label></li>`).join('');
+        }
+        $('doc-list').addEventListener('change', e => { const c = e.target.closest('[data-doc]'); if (!c) return; docs[+c.dataset.doc].ok = c.checked; disegnaDocs(); $('salvato').textContent = ''; });
+        function aggiungiDoc() { const v = $('doc-nuovo').value.trim(); if (!v) return; docs.push({ t: v, ok: true }); $('doc-nuovo').value = ''; disegnaDocs(); }
+
+        async function salvaBozza(avvisa) {
+            if (!ospite) return;
+            const dati = { salvata_il: new Date().toISOString(), documenti: docs };
+            CAMPI.forEach(id => dati[id] = $(id).value);
+            try { const o = JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null'); if (o) dati.salvata_da = ((o.nome || '') + ' ' + (o.cognome || '')).trim(); } catch (e) { }
+            try { await fbDb.ref(`gestionale_db/ospiti/${ospite._key || ospite.id}/lettera_dimissione`).set(dati); $('salvato').textContent = '✅ Salvato'; }
+            catch (e) { if (avvisa) alert('Note non salvate: ' + e.message); }
+        }
+        function stampaLettera() { sincronizza(); salvaBozza(false); setTimeout(() => window.print(), 60); }
+        window.addEventListener('beforeprint', sincronizza);
+
+        function compila(root) {
+            const osp = Object.entries(root.ospiti || {}).map(([k, v]) => v && typeof v === 'object' ? Object.assign({ _key: k }, v) : null).filter(Boolean);
+            ospite = osp.find(o => String(o.id) === String(ospiteId));
+            if (!ospite) { $('osp-nome').textContent = 'Ospite non trovato'; return; }
+            const o = ospite, decesso = /decess/i.test(o.motivo_dimissione || '');
+            const dataDim = o.data_dimissione || '';
+            document.body.classList.toggle('decesso', decesso);
+            if (decesso) document.querySelector('.num-doc').textContent = '2.';
+            $('titolo-lettera').textContent = decesso ? 'OGGETTO: Comunicazione di chiusura del fascicolo per decesso' : 'OGGETTO: Lettera di dimissione e continuità assistenziale';
+            $('osp-nome').textContent = o.nome || '';
+            $('osp-cf').textContent = o.cf || '—';
+            const ln = o.luogo_nascita || {};
+            $('osp-nascita').textContent = [o.dob ? 'il ' + fD(o.dob) : '', ln.comune ? 'a ' + ln.comune + (ln.prov ? ' (' + ln.prov + ')' : '') : ''].filter(Boolean).join(' ') || '—';
+            const r = o.residenza || {};
+            $('osp-res').textContent = [r.indirizzo, r.comune ? r.comune + (r.prov ? ' (' + r.prov + ')' : '') : ''].filter(Boolean).join(', ') || '—';
+            $('osp-ingresso').textContent = fD(o.ingresso || o.data_ingresso) || '—';
+            $('osp-uscita').textContent = dataDim ? fD(dataDim) : 'non ancora registrata';
+            $('osp-motivo').textContent = o.motivo_dimissione || '—';
+            const mmg = o.mmg || {}; $('osp-mmg').textContent = [mmg.nome, mmg.telefono].filter(Boolean).join(' · ') || '—';
+            const fam = o.familiare || {}, ads = o.ads || {};
+            $('osp-fam').textContent = [fam.nome ? fam.nome + (fam.parentela ? ' (' + fam.parentela + ')' : '') + (fam.telefono ? ' · ' + fam.telefono : '') : '', ads.nome ? 'AdS: ' + ads.nome + (ads.telefono ? ' · ' + ads.telefono : '') : ''].filter(Boolean).join(' — ') || '—';
+            if (fam.nome) $('firma-ricevuta').textContent = '(' + fam.nome + ')';
+
+            /* dati clinici dal gestionale */
+            const pars = lista(root.parametri).filter(p => String(p.ospite_id) === String(o.id)).sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))));
+            const p = pars[0];
+            const glic = lista(root.glicemie).filter(g => String(g.ospite_id) === String(o.id) && !g.annullata).sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))))[0];
+            const bina = lista(root.bina).filter(b => String(b.ospite_id) === String(o.id) && !b.sostituita_da).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))[0];
+            const d = (o.dieta && typeof o.dieta === 'object') ? o.dieta : { tipo: o.dieta || '' };
+            const allergie = d.allergie || o.allergie || '';
+            const val = x => x && x !== '-' ? x : '';
+            const righe = [
+                ['Allergie note', allergie && allergie !== 'Nessuna' ? allergie : 'Nessuna allergia nota'],
+                ['Dieta', [d.tipo, d.consistenza].filter(Boolean).join(' · ') || '—'],
+                ['Ultimi parametri', p ? `${fD(p.data)}${p.ora ? ' ' + p.ora : ''}: ` + [val(p.pa) ? 'PA ' + p.pa : '', val(p.fc) ? 'FC ' + p.fc : '', val(p.spo2) ? 'SpO2 ' + p.spo2 + '%' : '', val(p.tc) ? 'TC ' + p.tc + '°' : ''].filter(Boolean).join(', ') : 'non registrati'],
+                ['Ultima glicemia', glic ? `${glic.valore} mg/dl (${fD(glic.data)} ${glic.ora || ''})` : (p && val(p.hgt) ? `${p.hgt} mg/dl (${fD(p.data)})` : 'non registrata')],
+                ['Valutazione B.I.N.A.', bina ? `${bina.punteggio} punti – ${bina.esito || ''} (${fD(bina.data)})` : 'non presente']
+            ];
+            $('dati-clinici').innerHTML = righe.map(([k, v]) => `<div><b>${E(k)}:</b> ${E(v)}</div>`).join('');
+
+            /* terapia */
+            const ter = lista(root.terapie).filter(t => String(t.ospite_id) === String(o.id)).sort((a, b) => String(a.farmaco).localeCompare(String(b.farmaco)));
+            const attive = ter.filter(t => !terSospesa(t)), sospese = ter.filter(terSospesa);
+            const FAS = ['Colazione', 'Pranzo', 'Cena', 'Notte'];
+            $('tbody-terapie').innerHTML = attive.length ? attive.map(t => {
+                const or = t.orari || [], prn = t.prn || {};
+                const ab = or.includes('Al bisogno') ? ['sì', prn.dose_max_24h ? 'max ' + prn.dose_max_24h + '/24h' : '', prn.intervallo_ore ? 'ogni ' + prn.intervallo_ore + 'h' : '', prn.indicazione || ''].filter(Boolean).join(' · ') : '';
+                return `<tr><td><b>${E(t.farmaco)}</b></td><td>${E(t.posologia || '')}</td>${FAS.map(f => `<td class="x">${or.includes(f) ? '●' : ''}</td>`).join('')}<td style="font-size:9pt">${E(ab)}</td></tr>`;
+            }).join('') : '<tr><td colspan="7" class="vuoto">Nessuna terapia farmacologica in atto alla dimissione.</td></tr>';
+            $('box-sospesi').innerHTML = sospese.length ? `<div class="sosp"><b>Farmaci sospesi</b> (da non somministrare, salvo diversa indicazione del medico): ${sospese.map(t => `${E(t.farmaco)} dal ${E(fD(t.sospensione.dal))}${t.sospensione.motivo ? ' – ' + E(t.sospensione.motivo) : ''}`).join('; ')}.</div>` : '';
+
+            /* campi compilabili: salvati o proposti */
+            const L = o.lettera_dimissione || {};
+            const quando = dataDim ? 'in data ' + fD(dataDim) : 'in data odierna';
+            const proposta = {
+                c_destinatario: 'Al Medico di Medicina Generale' + (mmg.nome ? ' ' + mmg.nome : '') + '\n' + (decesso ? 'Ai familiari' : 'e p.c. ai familiari / alla struttura di destinazione'),
+                c_sintesi: decesso
+                    ? `Si comunica che l'ospite, accolto/a in struttura dal ${fD(o.ingresso || o.data_ingresso) || '—'}, è deceduto/a ${quando}.`
+                    : `L'ospite, accolto/a in struttura dal ${fD(o.ingresso || o.data_ingresso) || '—'}, viene dimesso/a ${quando}${o.motivo_dimissione ? ' per: ' + o.motivo_dimissione.toLowerCase() : ''}. Durante la permanenza sono stati garantiti l'assistenza tutelare, il monitoraggio dei parametri e la somministrazione della terapia secondo il Piano Assistenziale Individualizzato (P.A.I.).`,
+                c_condizioni: '', c_indicazioni: ''
+            };
+            CAMPI.forEach(id => { $(id).value = L[id] !== undefined ? L[id] : proposta[id]; });
+            const allegati = []; ter.forEach(t => (t.allegati && t.allegati.length ? t.allegati : (t.file ? [t.file] : [])).forEach(a => allegati.push(`Copia prescrizione: ${t.farmaco}${a && a.nome ? ' (' + a.nome + ')' : ''}`)));
+            docs = Array.isArray(L.documenti) && L.documenti.length ? L.documenti : decesso ? [
+                { t: 'Effetti personali (inventario guardaroba)', ok: true },
+                { t: 'Documento d\'identità e tessera sanitaria', ok: true }
+            ] : [
+                { t: 'Copia della presente lettera con lo schema della terapia in atto', ok: true },
+                { t: 'Effetti personali (inventario guardaroba)', ok: true },
+                { t: 'Documento d\'identità e tessera sanitaria', ok: true }
+            ].concat(allegati.map(t => ({ t, ok: false })));
+            disegnaDocs(); sincronizza();
+        }
+
+        if (!ospiteId) { $('osp-nome').textContent = 'Nessun ospite indicato'; }
+        else {
+            AuthCore.proteggi();
+            firebase.auth().onAuthStateChanged(u => { if (!u) return; DbNodi.una(fbDb, ['ospiti', 'terapie', 'guardaroba', 'bina', 'parametri', 'glicemie']).then(s => compila(s.val() || {})).catch(e => alert('Errore nel recupero dati: ' + e.message)); });
+        }
+    </script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

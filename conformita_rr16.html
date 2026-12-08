@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conformità Residenza Servita - Ponte D'Oro</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <style>
+        :root { --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --ink:#1e293b; --muted:#64748b; --line:#e2e8f0; --brand:#1793a6; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f4f6f9; padding: 20px; color: var(--ink); }
+        .container { max-width: 1200px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+        .header-bar { display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #eee; padding-bottom:14px; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+        h2 { margin:0; } h3 { margin: 22px 0 8px; }
+        .btn { padding:9px 14px; border:0; border-radius:5px; cursor:pointer; font-weight:bold; color:#fff; text-decoration:none; display:inline-block; font-size:13px; background:#3498db; }
+        .btn-ok { background: var(--ok); } .btn-warn { background:#f39c12; } .btn-dark { background:#34495e; } .btn-bad { background: var(--bad); } .btn-sm { padding:5px 9px; font-size:12px; }
+        .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:18px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+        .tab { padding:9px 14px; border:1px solid var(--line); border-radius:6px; background:#f8fafc; cursor:pointer; font-weight:600; font-size:13px; }
+        .tab.active { background: var(--brand); color:#fff; border-color: var(--brand); }
+        .pane { display:none; } .pane.active { display:block; }
+        .form-box { background:#f8fafc; padding:16px; border-radius:6px; border-left:4px solid var(--brand); margin-bottom:18px; }
+        .form-row { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+        .form-group { flex:1; min-width:170px; display:flex; flex-direction:column; }
+        label { font-size:12px; font-weight:700; margin-bottom:4px; }
+        input, select, textarea { padding:8px; border:1px solid #cbd5e1; border-radius:4px; font:inherit; font-size:13px; }
+        table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+        th, td { border:1px solid var(--line); padding:8px; text-align:left; vertical-align:top; }
+        th { background:#f1f5f9; }
+        .pill { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; color:#fff; }
+        .pill.ok { background:var(--ok); } .pill.warn { background:var(--warn); } .pill.bad { background:var(--bad); } .pill.na { background:#94a3b8; }
+        .check { display:flex; gap:12px; align-items:flex-start; padding:11px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; }
+        .check .dot { width:14px; height:14px; border-radius:50%; margin-top:3px; flex:none; }
+        .dot.ok { background:var(--ok); } .dot.warn { background:var(--warn); } .dot.bad { background:var(--bad); }
+        .check small { color: var(--muted); display:block; }
+        .nota { background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:10px 12px; font-size:12.5px; margin:10px 0; }
+        .oplist { display:grid; grid-template-columns: repeat(auto-fill,minmax(230px,1fr)); gap:4px 12px; }
+        .oplist label { font-weight:500; font-size:13px; display:flex; gap:6px; align-items:center; margin:0; }
+        #foglio-stampa { display:none; }
+        @media print {
+            body { background:#fff; padding:0; }
+            .no-print { display:none !important; }
+            .container { box-shadow:none; padding:0; }
+            .pane { display:none !important; }
+            #foglio-stampa { display:block !important; }
+            th { background:#eee !important; -webkit-print-color-adjust:exact; }
+        }
+    </style>
+<link rel="stylesheet" href="tablet_adatta.css">
+</head>
+<body>
+<div class="container">
+    <div class="header-bar no-print">
+        <div>
+            <h2>🏛️ Conformità Residenza Servita</h2>
+            <small style="color:var(--muted)">Controlli e registri richiesti dal R.R. Umbria 16/2012 · Via Sardegna 10, Terni</small>
+        </div>
+        <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
+    </div>
+
+    <div class="tabs no-print" id="tabs">
+        <div class="tab active" data-pane="p-riepilogo">✅ Riepilogo conformità</div>
+        <div class="tab" data-pane="p-autosuff">🧭 Autosufficienza e UVM</div>
+        <div class="tab" data-pane="p-turni">👥 Personale e turni</div>
+        <div class="tab" data-pane="p-doc">📁 Documenti struttura</div>
+        <div class="tab" data-pane="p-rette">💶 Rette</div>
+        <div class="tab" data-pane="p-registro">📒 Registro ospiti</div>
+        <div class="tab" data-pane="p-param">⚙️ Parametri</div>
+    </div>
+
+    <!-- RIEPILOGO -->
+    <div class="pane active" id="p-riepilogo">
+        <div class="nota">Questo riepilogo confronta i dati inseriti nel gestionale con i requisiti previsti per la residenza servita. È uno strumento di controllo interno: non sostituisce la verifica sul testo del regolamento né l'ispezione della commissione. I parametri (soglie, rapporti, termini) sono modificabili nella scheda «Parametri».</div>
+        <div id="lista-checks"></div>
+    </div>
+
+    <!-- AUTOSUFFICIENZA -->
+    <div class="pane" id="p-autosuff">
+        <div class="nota">Nella residenza servita possono essere ospitate persone <b>autosufficienti</b>. Quando l'autosufficienza viene meno, l'ospite deve essere segnalato al Medico di Medicina Generale per la valutazione dell'Unità di Valutazione Multidimensionale (UVM) e può restare solo per il periodo massimo previsto (parametro «Termine massimo permanenza dopo accertamento», oggi impostato su <b id="lbl-limite">360</b> giorni, da verificare con la normativa vigente).</div>
+        <div class="form-box no-print">
+            <h4 style="margin-top:0">Aggiorna stato di autosufficienza</h4>
+            <div class="form-row">
+                <div class="form-group"><label>Ospite *</label><select id="as_ospite" onchange="caricaFormAutosuff()"></select></div>
+                <div class="form-group"><label>Stato *</label>
+                    <select id="as_stato">
+                        <option value="AUTOSUFFICIENTE">Autosufficiente</option>
+                        <option value="PARZIALE">Autonomia ridotta (da monitorare)</option>
+                        <option value="NON_AUTOSUFFICIENTE">Non autosufficienza accertata</option>
+                    </select></div>
+                <div class="form-group"><label>Data accertamento / valutazione *</label><input type="date" id="as_data"></div>
+                <div class="form-group"><label>Fonte</label>
+                    <select id="as_fonte"><option>Certificato MMG</option><option>Scheda B.I.N.A.</option><option>Valutazione UVM</option><option>Valutazione geriatrica</option><option>Altro</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Segnalazione al MMG per UVM - data</label><input type="date" id="as_data_segn"></div>
+                <div class="form-group"><label>Convocazione UVM - data</label><input type="date" id="as_data_uvm"></div>
+                <div class="form-group"><label>Esito UVM / destinazione</label>
+                    <select id="as_destinazione"><option value="">— in attesa —</option><option>Inserimento in RSA</option><option>Residenza protetta</option><option>Rientro a domicilio con servizi</option><option>Altra struttura</option></select></div>
+                <div class="form-group"><label>Note</label><input type="text" id="as_note" placeholder="Es. familiari informati il ..."></div>
+            </div>
+            <button class="btn btn-ok" onclick="salvaAutosuff()">💾 Salva stato</button>
+            <button class="btn btn-warn" onclick="suggerisciDaBina()">↩︎ Precompila da ultima scheda B.I.N.A.</button>
+        </div>
+        <table><thead><tr><th>Ospite</th><th>Stato</th><th>Accertamento</th><th>UVM</th><th>Giorni dall'accertamento</th><th>Note</th></tr></thead><tbody id="tab-autosuff"></tbody></table>
+    </div>
+
+    <!-- TURNI -->
+    <div class="pane" id="p-turni">
+        <div class="nota">Registro del personale presente per turno. Controlli (modificabili in «Parametri»): di giorno almeno 1 OSS ogni <b id="lbl-oss">15</b> ospiti; di notte almeno <b id="lbl-notte">1</b> operatore; un coordinatore designato.</div>
+        <div class="form-box no-print">
+            <div class="form-row">
+                <div class="form-group"><label>Data *</label><input type="date" id="tn_data"></div>
+                <div class="form-group"><label>Turno *</label><select id="tn_turno"><option value="GIORNO">Giorno</option><option value="NOTTE">Notte</option></select></div>
+                <div class="form-group"><label>Note</label><input type="text" id="tn_note" placeholder="Es. sostituzione per malattia"></div>
+            </div>
+            <label>Operatori presenti *</label>
+            <div class="oplist" id="tn_operatori"></div>
+            <div style="margin-top:12px"><button class="btn btn-ok" onclick="salvaTurno()">💾 Registra turno</button></div>
+        </div>
+        <table><thead><tr><th>Data</th><th>Turno</th><th>Ospiti presenti</th><th>Operatori</th><th>OSS</th><th>Esito</th><th class="no-print"></th></tr></thead><tbody id="tab-turni"></tbody></table>
+    </div>
+
+    <!-- DOCUMENTI -->
+    <div class="pane" id="p-doc">
+        <div class="nota">Elenco tipico della documentazione che la struttura deve poter esibire in ispezione. Inserisci data di emissione, eventuale scadenza e il file scansionato. Verifica con il regolamento e con l'ATI se la tua autorizzazione ne richiede altri.</div>
+        <table><thead><tr><th>Documento</th><th>Emissione</th><th>Scadenza</th><th>Protocollo / n.</th><th>File</th><th>Stato</th><th class="no-print"></th></tr></thead><tbody id="tab-doc"></tbody></table>
+        <div class="form-box no-print" id="box-doc" style="display:none; margin-top:16px">
+            <h4 style="margin-top:0" id="doc-titolo"></h4>
+            <input type="hidden" id="doc_key">
+            <div class="form-row">
+                <div class="form-group"><label>Data emissione</label><input type="date" id="doc_emissione"></div>
+                <div class="form-group"><label>Data scadenza (se prevista)</label><input type="date" id="doc_scadenza"></div>
+                <div class="form-group"><label>Protocollo / numero</label><input type="text" id="doc_numero"></div>
+                <div class="form-group"><label>Scansione (PDF/immagine)</label><input type="file" id="doc_file" accept=".pdf,image/*"></div>
+            </div>
+            <div class="form-row"><div class="form-group"><label>Note</label><input type="text" id="doc_note"></div></div>
+            <button class="btn btn-ok" onclick="salvaDocumento()">💾 Salva</button>
+            <button class="btn btn-dark" onclick="document.getElementById('box-doc').style.display='none'">Annulla</button>
+        </div>
+    </div>
+
+    <!-- RETTE -->
+    <div class="pane" id="p-rette">
+        <div class="nota">Registro delle rette applicate (art. 9): importo, servizi compresi, extra e comunicazione delle variazioni. Il contratto con l'ospite o il suo referente deve indicare chiaramente cosa è incluso nella retta.</div>
+        <div class="form-box no-print">
+            <div class="form-row">
+                <div class="form-group"><label>Ospite *</label><select id="rt_ospite" onchange="caricaFormRetta()"></select></div>
+                <div class="form-group"><label>Retta mensile (€) *</label><input type="number" min="0" step="0.01" id="rt_importo"></div>
+                <div class="form-group"><label>Data contratto</label><input type="date" id="rt_contratto"></div>
+                <div class="form-group"><label>Ultima variazione comunicata</label><input type="date" id="rt_variazione"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Servizi compresi nella retta</label><textarea id="rt_inclusi" rows="2" placeholder="Es. vitto, alloggio, pulizie, lavanderia, assistenza di base, animazione"></textarea></div>
+                <div class="form-group"><label>Servizi extra a pagamento</label><textarea id="rt_extra" rows="2" placeholder="Es. parrucchiere, trasporti, farmaci non mutuabili"></textarea></div>
+            </div>
+            <button class="btn btn-ok" onclick="salvaRetta()">💾 Salva retta</button>
+        </div>
+        <table><thead><tr><th>Ospite</th><th>Retta mensile</th><th>Contratto</th><th>Servizi compresi</th><th>Extra</th><th>Ultima variazione</th></tr></thead><tbody id="tab-rette"></tbody></table>
+    </div>
+
+    <!-- REGISTRO -->
+    <div class="pane" id="p-registro">
+        <div class="no-print" style="display:flex; gap:10px; margin-bottom:10px; align-items:center; flex-wrap:wrap">
+            <button class="btn btn-warn" onclick="window.print()">🖨️ Stampa registro ospiti</button>
+            <label style="margin:0"><input type="checkbox" id="reg_dimessi" onchange="renderRegistro()"> includi ospiti dimessi</label>
+        </div>
+        <div id="anteprima-registro"></div>
+    </div>
+
+    <!-- PARAMETRI -->
+    <div class="pane" id="p-param">
+        <div class="nota">Questi valori guidano i controlli. Se la normativa cambia, aggiornali qui senza modificare i file.</div>
+        <div class="form-box">
+            <div class="form-row">
+                <div class="form-group"><label>Termine massimo permanenza dopo accertamento non autosufficienza (giorni)</label><input type="number" id="pr_limite" min="1"></div>
+                <div class="form-group"><label>Allerta anticipata (giorni prima della scadenza)</label><input type="number" id="pr_allerta" min="1"></div>
+                <div class="form-group"><label>Ospiti per ogni OSS di giorno</label><input type="number" id="pr_oss" min="1"></div>
+                <div class="form-group"><label>Operatori minimi di notte</label><input type="number" id="pr_notte" min="1"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Max ospiti con meno di 65 anni</label><input type="number" id="pr_under65" min="0"></div>
+                <div class="form-group"><label>Soglia punteggio B.I.N.A. di non autosufficienza</label><input type="number" id="pr_bina" min="1"></div>
+                <div class="form-group"><label>Scadenza documenti: avviso (giorni)</label><input type="number" id="pr_docavviso" min="1"></div>
+            </div>
+            <button class="btn btn-ok" onclick="salvaParametri()">💾 Salva parametri</button>
+        </div>
+    </div>
+
+    <!-- Foglio di stampa del registro -->
+    <div id="foglio-stampa"></div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbDb = firebase.database();
+    const fbStorage = firebase.storage();
+
+    /* Capienza autorizzata (stessa del gestionale) */
+    const POSTI_AUTORIZZATI = { ordinari: 12, pronta: 2 };
+
+    /* Parametri predefiniti: modificabili dalla scheda «Parametri» */
+    const PARAM_DEFAULT = { limite_giorni: 360, allerta_giorni: 60, ospiti_per_oss: 15, operatori_notte: 1, max_under65: 2, soglia_bina: 230, doc_avviso_giorni: 60 };
+    let P = Object.assign({}, PARAM_DEFAULT);
+
+    const DOCUMENTI = [
+        { key: 'autorizzazione', nome: 'Autorizzazione al funzionamento', scad: true },
+        { key: 'regolamento_interno', nome: 'Regolamento interno', scad: false },
+        { key: 'progetto_servizio', nome: 'Progetto del servizio', scad: false },
+        { key: 'carta_servizi', nome: 'Carta dei servizi', scad: false },
+        { key: 'nomina_coordinatore', nome: 'Nomina del coordinatore / responsabile', scad: false },
+        { key: 'contratto_tipo', nome: 'Contratto tipo di ospitalità', scad: false },
+        { key: 'piano_haccp', nome: 'Piano di autocontrollo HACCP', scad: true },
+        { key: 'dvr', nome: 'Documento di Valutazione dei Rischi (DVR)', scad: true },
+        { key: 'antincendio', nome: 'Prevenzione incendi (CPI / SCIA)', scad: true },
+        { key: 'agibilita', nome: 'Agibilità / destinazione d\'uso dei locali', scad: false },
+        { key: 'polizza_rc', nome: 'Polizza assicurativa RC e infortuni', scad: true }
+    ];
+
+    const ETICHETTA_STATO = { AUTOSUFFICIENTE: ['Autosufficiente', 'ok'], PARZIALE: ['Autonomia ridotta', 'warn'], NON_AUTOSUFFICIENTE: ['Non autosufficiente', 'bad'] };
+    let db = { ospiti: [], bina: [], operatori: [], autosufficienza: [], turni: [], documenti: {}, rette: [], configurazione_capienza: null };
+
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const arr = d => !d ? [] : (Array.isArray(d) ? d : Object.values(d)).filter(x => x !== null && x !== undefined);
+    const oggiISO = () => new Date().toISOString().split('T')[0];
+    const fData = iso => { if (!iso) return '-'; const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+    const giorniTra = (daIso, aIso) => Math.floor((new Date(aIso) - new Date(daIso)) / 86400000);
+    const attivi = () => db.ospiti.filter(o => o.fine_servizio !== true);
+    const eTipoPronta = o => o.pronta_accoglienza === true || o.tipo_posto === 'PRONTA_ACCOGLIENZA';
+    const nomeOsp = id => (db.ospiti.find(o => String(o.id) === String(id)) || {}).nome || 'Ospite';
+    function eta(dobIso, alla) { const d = new Date(dobIso), a = alla ? new Date(alla) : new Date(); let e = a.getFullYear() - d.getFullYear(); const m = a.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && a.getDate() < d.getDate())) e--; return e; }
+
+    function operatoreSessione() {
+        try { const raw = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+    function nomeOperatore() { const o = operatoreSessione(); return o ? `${o.nome} ${o.cognome || ''}`.trim() : 'Amministrazione'; }
+    function scriviAudit(tipo, ospiteId, dettaglio) {
+        const id = Date.now() + Math.floor(Math.random() * 1000);
+        const o = operatoreSessione();
+        return fbDb.ref(`gestionale_db/audit_logs/${id}`).set({
+            id: id, timestamp: new Date().toISOString(),
+            operatore_id: o ? o.id : 'NON_ID',
+            operatore_nome: o ? `${o.nome} ${o.cognome || ''} [${o.incarico || '-'}]` : 'Sistema',
+            ospite_id: ospiteId ? String(ospiteId) : '-',
+            ospite_nome: ospiteId ? nomeOsp(ospiteId) : 'Generale / Struttura',
+            tipo_operazione: tipo, modulo: 'CONFORMITA R.R. 16/2012', dettaglio: dettaglio
+        });
+    }
+
+    /* --- CARICAMENTO DATI --- */
+    AuthCore.proteggi();
+    firebase.auth().onAuthStateChanged(user => {
+        if (!user) return;
+        DbNodi.on(fbDb, ['ospiti', 'operatori', 'trasporti', 'bina', 'infortuni', 'parametri', 'configurazione_capienza', 'autosufficienza', 'turni', 'documenti_struttura', 'rette', 'parametri_conformita'], snap => {
+            const d = snap.val() || {};
+            db.ospiti = arr(d.ospiti);
+            db.bina = arr(d.bina).sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+            db.operatori = arr(d.operatori);
+            db.autosufficienza = arr(d.autosufficienza);
+            db.turni = arr(d.turni).sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+            db.documenti = d.documenti_struttura || {};
+            db.rette = arr(d.rette);
+            db.configurazione_capienza = d.configurazione_capienza || null;
+            P = Object.assign({}, PARAM_DEFAULT, d.parametri_conformita || {});
+            renderTutto();
+        });
+    });
+
+    function renderTutto() {
+        popolaSelettori();
+        renderParametri();
+        renderRiepilogo();
+        renderAutosuff();
+        renderTurni();
+        renderDocumenti();
+        renderRette();
+        renderRegistro();
+    }
+
+    /* --- TAB --- */
+    document.getElementById('tabs').addEventListener('click', e => {
+        const t = e.target.closest('.tab'); if (!t) return;
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+        document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === t.dataset.pane));
+    });
+
+    function popolaSelettori() {
+        ['as_ospite', 'rt_ospite'].forEach(id => {
+            const sel = document.getElementById(id); const prec = sel.value;
+            sel.innerHTML = '<option value="">-- Seleziona ospite --</option>' + attivi().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(o => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');
+            if (prec) sel.value = prec;
+        });
+        const box = document.getElementById('tn_operatori');
+        const selezionati = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+        box.innerHTML = db.operatori.filter(o => String(o.attivo) !== 'false').map(o =>
+            `<label><input type="checkbox" value="${esc(o.id)}" ${selezionati.has(String(o.id)) ? 'checked' : ''}> ${esc(o.nome)} ${esc(o.cognome || '')} <small>(${esc(o.incarico)})</small></label>`).join('') || '<small>Nessun operatore in anagrafica.</small>';
+        if (!document.getElementById('tn_data').value) document.getElementById('tn_data').value = oggiISO();
+    }
+
+    /* ================= AUTOSUFFICIENZA ================= */
+    function statoAutosuff(ospiteId) { return db.autosufficienza.find(a => String(a.ospite_id) === String(ospiteId)); }
+    function giorniRimasti(a) {
+        if (!a || a.stato !== 'NON_AUTOSUFFICIENTE' || !a.data_accertamento) return null;
+        return P.limite_giorni - giorniTra(a.data_accertamento, oggiISO());
+    }
+
+    function caricaFormAutosuff() {
+        const id = document.getElementById('as_ospite').value;
+        const a = statoAutosuff(id) || {};
+        document.getElementById('as_stato').value = a.stato || 'AUTOSUFFICIENTE';
+        document.getElementById('as_data').value = a.data_accertamento || oggiISO();
+        document.getElementById('as_fonte').value = a.fonte || 'Certificato MMG';
+        document.getElementById('as_data_segn').value = a.data_segnalazione_mmg || '';
+        document.getElementById('as_data_uvm').value = a.data_uvm || '';
+        document.getElementById('as_destinazione').value = a.destinazione || '';
+        document.getElementById('as_note').value = a.note || '';
+    }
+
+    function suggerisciDaBina() {
+        const id = document.getElementById('as_ospite').value;
+        if (!id) return alert('Seleziona prima un ospite.');
+        const b = db.bina.find(x => String(x.ospite_id) === String(id));
+        if (!b) return alert('Nessuna scheda B.I.N.A. trovata per questo ospite.');
+        document.getElementById('as_stato').value = (parseInt(b.punteggio) > P.soglia_bina) ? 'NON_AUTOSUFFICIENTE' : 'AUTOSUFFICIENTE';
+        document.getElementById('as_data').value = b.data || oggiISO();
+        document.getElementById('as_fonte').value = 'Scheda B.I.N.A.';
+        alert(`Precompilato dalla scheda B.I.N.A. del ${fData(b.data)} (punteggio ${b.punteggio}, soglia ${P.soglia_bina}). Controlla e salva.`);
+    }
+
+    function salvaAutosuff() {
+        const id = document.getElementById('as_ospite').value;
+        const data = document.getElementById('as_data').value;
+        if (!id || !data) return alert('Seleziona ospite e data di accertamento.');
+        const prima = statoAutosuff(id);
+        const stato = document.getElementById('as_stato').value;
+        const rec = {
+            id: Number(id) || id, ospite_id: String(id), stato: stato, data_accertamento: data,
+            fonte: document.getElementById('as_fonte').value,
+            data_segnalazione_mmg: document.getElementById('as_data_segn').value || null,
+            data_uvm: document.getElementById('as_data_uvm').value || null,
+            destinazione: document.getElementById('as_destinazione').value || null,
+            note: document.getElementById('as_note').value.trim() || null,
+            aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOperatore()
+        };
+        fbDb.ref(`gestionale_db/autosufficienza/${id}`).set(rec).then(() => {
+            scriviAudit(prima ? 'MODIFICA' : 'INSERIMENTO', id, `Stato autosufficienza: ${stato} (accertamento ${data}, fonte ${rec.fonte})`);
+            alert('✅ Stato salvato.');
+        }).catch(e => alert('Errore: ' + e.message));
+    }
+
+    function renderAutosuff() {
+        document.getElementById('lbl-limite').innerText = P.limite_giorni;
+        const tb = document.getElementById('tab-autosuff');
+        const righe = attivi().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(o => {
+            const a = statoAutosuff(o.id);
+            if (!a) return `<tr><td>${esc(o.nome)}</td><td><span class="pill na">Non valutato</span></td><td colspan="4">Nessuna valutazione registrata</td></tr>`;
+            const [lbl, cls] = ETICHETTA_STATO[a.stato] || ['-', 'na'];
+            const r = giorniRimasti(a);
+            let giorni = '-';
+            if (r !== null) {
+                const trascorsi = P.limite_giorni - r;
+                const c = r < 0 ? 'bad' : (r <= P.allerta_giorni ? 'warn' : 'ok');
+                giorni = `<span class="pill ${c}">${trascorsi} / ${P.limite_giorni}</span> ${r < 0 ? '<b style="color:var(--bad)">termine superato di ' + (-r) + ' gg</b>' : 'restano ' + r + ' gg'}`;
+            }
+            const uvm = [a.data_segnalazione_mmg ? 'Segnalato MMG ' + fData(a.data_segnalazione_mmg) : '', a.data_uvm ? 'UVM ' + fData(a.data_uvm) : '', a.destinazione || ''].filter(Boolean).join('<br>') || '-';
+            return `<tr><td>${esc(o.nome)}</td><td><span class="pill ${cls}">${lbl}</span></td><td>${fData(a.data_accertamento)}<br><small>${esc(a.fonte || '')}</small></td><td>${uvm}</td><td>${giorni}</td><td><small>${esc(a.note || '')}</small></td></tr>`;
+        });
+        tb.innerHTML = righe.join('') || '<tr><td colspan="6">Nessun ospite presente.</td></tr>';
+    }
+
+    /* ================= TURNI ================= */
+    function eOss(op) { return /\boss\b|operatore oss|socio.?sanitar/i.test(op.incarico || ''); }
+    function esitoTurno(t) {
+        const n = t.ospiti_presenti || 0;
+        if (t.turno === 'GIORNO') {
+            const richiesti = Math.max(1, Math.ceil(n / P.ospiti_per_oss));
+            return { ok: (t.n_oss || 0) >= richiesti, testo: `OSS ${t.n_oss || 0}/${richiesti} richiesti` };
+        }
+        return { ok: (t.operatori || []).length >= P.operatori_notte, testo: `Operatori ${(t.operatori || []).length}/${P.operatori_notte}` };
+    }
+
+    function salvaTurno() {
+        const data = document.getElementById('tn_data').value;
+        const turno = document.getElementById('tn_turno').value;
+        const sel = [...document.querySelectorAll('#tn_operatori input:checked')].map(i => i.value);
+        if (!data || !sel.length) return alert('Indica data, turno e almeno un operatore presente.');
+        const ops = sel.map(id => db.operatori.find(o => String(o.id) === String(id))).filter(Boolean);
+        const id = Date.now();
+        const rec = {
+            id: id, data: data, turno: turno,
+            operatori: ops.map(o => ({ id: o.id, nome: `${o.nome} ${o.cognome || ''}`.trim(), qualifica: o.incarico })),
+            n_oss: ops.filter(eOss).length,
+            ospiti_presenti: attivi().length,
+            note: document.getElementById('tn_note').value.trim() || null,
+            registrato_da: nomeOperatore(), registrato_il: new Date().toISOString()
+        };
+        fbDb.ref(`gestionale_db/turni/${id}`).set(rec).then(() => {
+            scriviAudit('INSERIMENTO', null, `Registrato turno ${turno} del ${data}: ${ops.length} operatori (${rec.n_oss} OSS), ${rec.ospiti_presenti} ospiti`);
+            document.querySelectorAll('#tn_operatori input').forEach(i => i.checked = false);
+            document.getElementById('tn_note').value = '';
+        }).catch(e => alert('Errore: ' + e.message));
+    }
+
+    function eliminaTurno(id) {
+        const t = db.turni.find(x => String(x.id) === String(id)); if (!t) return;
+        if (!confirm('Eliminare questa registrazione di turno?\nUna copia verrà conservata e l\'operazione registrata nell\'audit.')) return;
+        fbDb.ref(`gestionale_db/archivio_eliminati/turni_${id}`).set({ tabella: 'turni', id_originale: id, eliminato_il: new Date().toISOString(), eliminato_da: nomeOperatore(), contenuto: t })
+            .then(() => fbDb.ref(`gestionale_db/turni/${id}`).remove())
+            .then(() => scriviAudit('CANCELLAZIONE', null, `Eliminato turno ${t.turno} del ${t.data}; copia in archivio_eliminati`))
+            .catch(e => alert('Errore: ' + e.message));
+    }
+
+    function renderTurni() {
+        document.getElementById('lbl-oss').innerText = P.ospiti_per_oss;
+        document.getElementById('lbl-notte').innerText = P.operatori_notte;
+        const tb = document.getElementById('tab-turni');
+        tb.innerHTML = db.turni.slice(0, 60).map(t => {
+            const e = esitoTurno(t);
+            return `<tr><td>${fData(t.data)}</td><td>${t.turno === 'GIORNO' ? '☀️ Giorno' : '🌙 Notte'}</td><td>${t.ospiti_presenti ?? '-'}</td>
+                <td><small>${(t.operatori || []).map(o => esc(o.nome) + ' (' + esc(o.qualifica || '-') + ')').join('<br>')}</small></td>
+                <td>${t.n_oss ?? 0}</td><td><span class="pill ${e.ok ? 'ok' : 'bad'}">${e.ok ? 'Conforme' : 'Sotto soglia'}</span><br><small>${e.testo}</small></td>
+                <td class="no-print"><button class="btn btn-bad btn-sm" onclick="eliminaTurno(${Number(t.id)})">🗑️</button></td></tr>`;
+        }).join('') || '<tr><td colspan="7">Nessun turno registrato.</td></tr>';
+    }
+
+    /* ================= DOCUMENTI ================= */
+    function statoDoc(def, d) {
+        if (!d || (!d.data_emissione && !d.file)) return ['Mancante', 'bad'];
+        if (def.scad && d.data_scadenza) {
+            const g = giorniTra(oggiISO(), d.data_scadenza);
+            if (g < 0) return ['Scaduto', 'bad'];
+            if (g <= P.doc_avviso_giorni) return [`Scade tra ${g} gg`, 'warn'];
+        }
+        if (def.scad && !d.data_scadenza) return ['Manca la scadenza', 'warn'];
+        return ['Presente', 'ok'];
+    }
+
+    function renderDocumenti() {
+        document.getElementById('tab-doc').innerHTML = DOCUMENTI.map(def => {
+            const d = db.documenti[def.key];
+            const [lbl, cls] = statoDoc(def, d);
+            const file = d && d.file && d.file.url ? `<a href="${esc(d.file.url)}" target="_blank" rel="noopener">📄 ${esc(d.file.nome || 'apri')}</a>` : '-';
+            return `<tr><td><b>${esc(def.nome)}</b></td><td>${fData(d && d.data_emissione)}</td><td>${def.scad ? fData(d && d.data_scadenza) : '<small>non prevista</small>'}</td><td>${esc((d && d.numero) || '-')}</td><td>${file}</td><td><span class="pill ${cls}">${lbl}</span></td>
+                <td class="no-print"><button class="btn btn-sm" onclick="apriFormDoc('${def.key}')">✏️ Aggiorna</button></td></tr>`;
+        }).join('');
+    }
+
+    function apriFormDoc(key) {
+        const def = DOCUMENTI.find(d => d.key === key); const d = db.documenti[key] || {};
+        document.getElementById('doc_key').value = key;
+        document.getElementById('doc-titolo').innerText = def.nome;
+        document.getElementById('doc_emissione').value = d.data_emissione || '';
+        document.getElementById('doc_scadenza').value = d.data_scadenza || '';
+        document.getElementById('doc_numero').value = d.numero || '';
+        document.getElementById('doc_note').value = d.note || '';
+        document.getElementById('doc_file').value = '';
+        const box = document.getElementById('box-doc'); box.style.display = 'block'; box.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function salvaDocumento() {
+        const key = document.getElementById('doc_key').value; if (!key) return;
+        const prec = db.documenti[key] || {};
+        let file = prec.file || null;
+        const f = document.getElementById('doc_file').files[0];
+        try {
+            if (f) {
+                const ref = fbStorage.ref().child(`uploads/documenti_struttura/${key}_${Date.now()}_${f.name}`);
+                await ref.put(f);
+                file = { nome: f.name, url: await ref.getDownloadURL() };
+            }
+            await fbDb.ref(`gestionale_db/documenti_struttura/${key}`).set({
+                key: key,
+                data_emissione: document.getElementById('doc_emissione').value || null,
+                data_scadenza: document.getElementById('doc_scadenza').value || null,
+                numero: document.getElementById('doc_numero').value.trim() || null,
+                note: document.getElementById('doc_note').value.trim() || null,
+                file: file, aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOperatore()
+            });
+            await scriviAudit(prec.key ? 'MODIFICA' : 'INSERIMENTO', null, `Documento struttura aggiornato: ${DOCUMENTI.find(d => d.key === key).nome}`);
+            document.getElementById('box-doc').style.display = 'none';
+        } catch (e) { alert('Errore: ' + e.message); }
+    }
+
+    /* ================= RETTE ================= */
+    function caricaFormRetta() {
+        const id = document.getElementById('rt_ospite').value;
+        const r = db.rette.find(x => String(x.ospite_id) === String(id)) || {};
+        document.getElementById('rt_importo').value = r.importo_mensile ?? '';
+        document.getElementById('rt_contratto').value = r.data_contratto || '';
+        document.getElementById('rt_variazione').value = r.ultima_variazione || '';
+        document.getElementById('rt_inclusi').value = r.servizi_inclusi || '';
+        document.getElementById('rt_extra').value = r.servizi_extra || '';
+    }
+    function salvaRetta() {
+        const id = document.getElementById('rt_ospite').value;
+        const imp = parseFloat(document.getElementById('rt_importo').value);
+        if (!id || isNaN(imp)) return alert('Seleziona un ospite e indica la retta mensile.');
+        const prima = db.rette.find(x => String(x.ospite_id) === String(id));
+        fbDb.ref(`gestionale_db/rette/${id}`).update({
+            id: Number(id) || id, ospite_id: String(id), importo_mensile: imp,
+            data_contratto: document.getElementById('rt_contratto').value || null,
+            ultima_variazione: document.getElementById('rt_variazione').value || null,
+            servizi_inclusi: document.getElementById('rt_inclusi').value.trim() || null,
+            servizi_extra: document.getElementById('rt_extra').value.trim() || null,
+            aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOperatore()
+        }).then(() => {
+            scriviAudit(prima ? 'MODIFICA' : 'INSERIMENTO', id, prima && prima.importo_mensile !== imp ? `Retta variata da ${prima.importo_mensile} a ${imp} €/mese` : `Retta registrata: ${imp} €/mese`);
+            alert('✅ Retta salvata.');
+        }).catch(e => alert('Errore: ' + e.message));
+    }
+    function renderRette() {
+        document.getElementById('tab-rette').innerHTML = attivi().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(o => {
+            const r = db.rette.find(x => String(x.ospite_id) === String(o.id));
+            if (!r) return `<tr><td>${esc(o.nome)}</td><td colspan="5"><span class="pill bad">Retta non registrata</span></td></tr>`;
+            return `<tr><td>${esc(o.nome)}</td><td>€ ${Number(r.importo_mensile).toFixed(2)}</td><td>${fData(r.data_contratto)}</td><td><small>${esc(r.servizi_inclusi || '-')}</small></td><td><small>${esc(r.servizi_extra || '-')}</small></td><td>${fData(r.ultima_variazione)}</td></tr>`;
+        }).join('') || '<tr><td colspan="6">Nessun ospite presente.</td></tr>';
+    }
+
+    /* ================= PARAMETRI ================= */
+    function renderParametri() {
+        const m = { pr_limite: 'limite_giorni', pr_allerta: 'allerta_giorni', pr_oss: 'ospiti_per_oss', pr_notte: 'operatori_notte', pr_under65: 'max_under65', pr_bina: 'soglia_bina', pr_docavviso: 'doc_avviso_giorni' };
+        if (document.activeElement && document.activeElement.id in m) return;
+        Object.entries(m).forEach(([id, k]) => document.getElementById(id).value = P[k]);
+    }
+    function salvaParametri() {
+        const m = { pr_limite: 'limite_giorni', pr_allerta: 'allerta_giorni', pr_oss: 'ospiti_per_oss', pr_notte: 'operatori_notte', pr_under65: 'max_under65', pr_bina: 'soglia_bina', pr_docavviso: 'doc_avviso_giorni' };
+        const nuovo = {};
+        for (const [id, k] of Object.entries(m)) { const v = parseInt(document.getElementById(id).value); if (isNaN(v) || v < 0) return alert('Valori non validi.'); nuovo[k] = v; }
+        fbDb.ref('gestionale_db/parametri_conformita').set(nuovo).then(() => {
+            scriviAudit('MODIFICA', null, 'Parametri di conformità aggiornati: ' + JSON.stringify(nuovo));
+            alert('✅ Parametri salvati.');
+        }).catch(e => alert('Errore: ' + e.message));
+    }
+
+    /* ================= REGISTRO OSPITI ================= */
+    function renderRegistro() {
+        const incl = document.getElementById('reg_dimessi').checked;
+        const lista = db.ospiti.filter(o => incl || o.fine_servizio !== true).sort((a, b) => (a.ingresso || '').localeCompare(b.ingresso || ''));
+        const righe = lista.map((o, i) => {
+            const a = statoAutosuff(o.id);
+            const st = a ? (ETICHETTA_STATO[a.stato] || ['-'])[0] + ' (' + fData(a.data_accertamento) + ')' : 'non valutato';
+            return `<tr><td>${i + 1}</td><td>${esc(o.nome)}</td><td>${fData(o.dob)}</td><td>${fData(o.ingresso)}</td><td>${eTipoPronta(o) ? 'Pronta accoglienza' : 'Ordinario'}</td><td>${esc(st)}</td><td>${o.fine_servizio ? fData(o.data_dimissione) + '<br><small>' + esc(o.motivo_dimissione || '') + '</small>' : '—'}</td></tr>`;
+        }).join('');
+        const html = `
+            <div style="text-align:center; margin-bottom:12px">
+                <h2 style="margin:0">Residenza Servita "Ponte D'Oro"</h2>
+                <div style="font-size:12px">Via Sardegna 10, 05100 Terni (TR) · Registro degli ospiti</div>
+                <div style="font-size:12px">Stampato il ${fData(oggiISO())} · Posti autorizzati: ${POSTI_AUTORIZZATI.ordinari} ordinari + ${POSTI_AUTORIZZATI.pronta} pronta accoglienza</div>
+            </div>
+            <table><thead><tr><th>N.</th><th>Ospite</th><th>Nato il</th><th>Ingresso</th><th>Tipo posto</th><th>Autosufficienza (data)</th><th>Uscita / motivo</th></tr></thead><tbody>${righe || '<tr><td colspan="7">Nessun ospite.</td></tr>'}</tbody></table>
+            <div style="display:flex; justify-content:space-between; margin-top:50px; font-size:12px"><div style="width:40%; border-top:1px solid #000; text-align:center">Il Responsabile / Coordinatore</div><div style="width:40%; border-top:1px solid #000; text-align:center">Il Legale rappresentante</div></div>`;
+        document.getElementById('anteprima-registro').innerHTML = html;
+        document.getElementById('foglio-stampa').innerHTML = html;
+    }
+
+    /* ================= RIEPILOGO ================= */
+    function renderRiepilogo() {
+        const checks = [];
+        const add = (livello, titolo, dettaglio) => checks.push({ livello, titolo, dettaglio });
+        const att = attivi();
+        const cfg = db.configurazione_capienza || {};
+        const maxOrd = Math.min(parseInt(cfg.posti_ordinari) || POSTI_AUTORIZZATI.ordinari, POSTI_AUTORIZZATI.ordinari);
+        const maxPro = Math.min(parseInt(cfg.posti_pronta) || POSTI_AUTORIZZATI.pronta, POSTI_AUTORIZZATI.pronta);
+        const nPro = att.filter(eTipoPronta).length, nOrd = att.length - nPro;
+
+        add(nOrd <= maxOrd && nPro <= maxPro ? 'ok' : 'bad', 'Capienza autorizzata',
+            `Ordinari ${nOrd}/${maxOrd} · Pronta accoglienza ${nPro}/${maxPro} · Totale ${att.length}/${maxOrd + maxPro}`);
+
+        const u65 = att.filter(o => o.dob && eta(o.dob) < 65);
+        add(u65.length <= P.max_under65 ? 'ok' : 'bad', 'Ospiti con meno di 65 anni',
+            `${u65.length} presenti (massimo ${P.max_under65})${u65.length ? ': ' + u65.map(o => esc(o.nome)).join(', ') : ''}`);
+
+        const senzaCert = att.filter(o => !o.certificato_autosufficienza_mmg);
+        add(senzaCert.length === 0 ? 'ok' : 'warn', 'Certificato del MMG di autosufficienza all\'ingresso',
+            senzaCert.length ? `Mancante per: ${senzaCert.map(o => esc(o.nome)).join(', ')} (inserire la data nella scheda in Anagrafica)` : 'Presente per tutti gli ospiti');
+
+        const nonVal = att.filter(o => !statoAutosuff(o.id));
+        add(nonVal.length === 0 ? 'ok' : 'warn', 'Valutazione di autosufficienza registrata',
+            nonVal.length ? `Da registrare per: ${nonVal.map(o => esc(o.nome)).join(', ')}` : 'Registrata per tutti');
+
+        const binaAlte = att.filter(o => { const a = statoAutosuff(o.id); const b = db.bina.find(x => String(x.ospite_id) === String(o.id)); return b && parseInt(b.punteggio) > P.soglia_bina && !(a && a.stato === 'NON_AUTOSUFFICIENTE'); });
+        if (binaAlte.length) add('bad', 'B.I.N.A. sopra soglia senza accertamento registrato', `Verificare e avviare la segnalazione al MMG per l'UVM: ${binaAlte.map(o => esc(o.nome)).join(', ')}`);
+
+        const nonAut = att.map(o => ({ o, a: statoAutosuff(o.id) })).filter(x => x.a && x.a.stato === 'NON_AUTOSUFFICIENTE');
+        const scaduti = nonAut.filter(x => giorniRimasti(x.a) < 0), inAllerta = nonAut.filter(x => { const r = giorniRimasti(x.a); return r >= 0 && r <= P.allerta_giorni; });
+        const senzaSegn = nonAut.filter(x => !x.a.data_segnalazione_mmg);
+        add(scaduti.length ? 'bad' : (inAllerta.length || senzaSegn.length ? 'warn' : 'ok'), 'Ospiti con non autosufficienza accertata',
+            nonAut.length ? nonAut.map(x => `${esc(x.o.nome)}: ${giorniRimasti(x.a) < 0 ? 'TERMINE SUPERATO' : giorniRimasti(x.a) + ' gg rimasti'}${x.a.data_segnalazione_mmg ? '' : ' · segnalazione MMG/UVM non registrata'}`).join('<br>') : 'Nessuno');
+
+        const proProblemi = att.filter(eTipoPronta).map(o => { if (!o.giorni_massimi_pronta) return `${esc(o.nome)}: durata massima non impostata`; const g = giorniTra(o.ingresso, oggiISO()); return g > o.giorni_massimi_pronta ? `${esc(o.nome)}: durata superata (${g}/${o.giorni_massimi_pronta} gg)` : null; }).filter(Boolean);
+        add(proProblemi.length ? 'warn' : 'ok', 'Pronta accoglienza: durata della permanenza', proProblemi.length ? proProblemi.join('<br>') : 'Nessuna criticità');
+
+        const docProblemi = DOCUMENTI.map(def => ({ def, s: statoDoc(def, db.documenti[def.key]) })).filter(x => x.s[1] !== 'ok');
+        add(docProblemi.some(x => x.s[1] === 'bad') ? 'bad' : (docProblemi.length ? 'warn' : 'ok'), 'Documentazione della struttura',
+            docProblemi.length ? docProblemi.map(x => `${esc(x.def.nome)}: ${x.s[0]}`).join('<br>') : 'Completa e in corso di validità');
+
+        const oggi = oggiISO();
+        const ieri = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        const turniRecenti = db.turni.filter(t => t.data === oggi || t.data === ieri);
+        const sotto = turniRecenti.filter(t => !esitoTurno(t).ok);
+        add(!turniRecenti.length ? 'warn' : (sotto.length ? 'bad' : 'ok'), 'Personale in turno (oggi e ieri)',
+            !turniRecenti.length ? 'Nessun turno registrato nelle ultime 48 ore' : (sotto.length ? sotto.map(t => `${fData(t.data)} ${t.turno === 'GIORNO' ? 'giorno' : 'notte'}: ${esitoTurno(t).testo}`).join('<br>') : `${turniRecenti.length} turni registrati, tutti sopra soglia`));
+
+        const coord = db.operatori.filter(o => /coordinator/i.test(o.incarico || '') && String(o.attivo) !== 'false').length || (db.documenti.nomina_coordinatore && db.documenti.nomina_coordinatore.data_emissione ? 1 : 0);
+        add(coord ? 'ok' : 'bad', 'Coordinatore designato', coord ? 'Presente' : 'Nessun coordinatore in anagrafica operatori né nomina caricata');
+
+        const senzaRetta = att.filter(o => !db.rette.find(r => String(r.ospite_id) === String(o.id)));
+        add(senzaRetta.length ? 'warn' : 'ok', 'Rette registrate', senzaRetta.length ? `Mancanti per: ${senzaRetta.map(o => esc(o.nome)).join(', ')}` : 'Registrate per tutti');
+
+        const ord = { bad: 0, warn: 1, ok: 2 };
+        checks.sort((a, b) => ord[a.livello] - ord[b.livello]);
+        const nBad = checks.filter(c => c.livello === 'bad').length, nWarn = checks.filter(c => c.livello === 'warn').length;
+        document.getElementById('lista-checks').innerHTML =
+            `<div style="margin-bottom:12px"><b>${nBad}</b> criticità · <b>${nWarn}</b> da completare · <b>${checks.length - nBad - nWarn}</b> conformi</div>` +
+            checks.map(c => `<div class="check"><div class="dot ${c.livello}"></div><div><b>${c.titolo}</b><small>${c.dettaglio}</small></div></div>`).join('');
+    }
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

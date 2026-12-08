@@ -1,0 +1,4 @@
+chart-4.4.1.umd.min.js – Chart.js v4.4.1 (https://www.chartjs.org), licenza MIT, (c) 2014-2023 Chart.js Contributors.
+Copia locale usata dalla pagina Glicemia, così il grafico funziona e si stampa anche senza collegamento ai CDN.
+qrcodejs-1.0.0.min.js – QRCode.js di davidshimjs (https://github.com/davidshimjs/qrcodejs), licenza MIT. Copia locale per i codici QR (portale familiari, locandina questionario).
+jszip-3.10.1.min.js – JSZip v3.10.1 (https://stuk.github.io/jszip/), licenza MIT (doppia licenza MIT/GPLv3). Copia locale per leggere le vecchie schede terapia in Word (.docx).

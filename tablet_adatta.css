@@ -1,0 +1,92 @@
+/* Adattamento al tablet da 10,1" (da 600 a 1280 px di larghezza, in verticale e in orizzontale) e all'uso con il dito.
+   Caricato per ultimo in ogni pagina del tablet. */
+/* Solo a schermo: in stampa i fogli restano quelli pensati per l'A4 (19/11/2026) */
+@media screen {
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-wrap: break-word; }
+img, video, canvas, svg { max-width: 100%; }
+
+/* Bersagli da toccare: almeno 44 px */
+button, .btn, a.btn, .btn-sm, .btn-card, .btn-home, summary, select,
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=hidden]),
+textarea { min-height: 44px; touch-action: manipulation; }
+button, .btn, a.btn, .btn-sm, .btn-card { padding-top: 9px; padding-bottom: 9px; display: inline-flex; align-items: center; justify-content: center; }
+input, select, textarea { font-size: 16px; }              /* evita lo zoom automatico alla digitazione */
+input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-color: #0f766e; }
+label { cursor: pointer; }
+a { touch-action: manipulation; }
+
+/* Testi minuscoli: mai sotto 12 px */
+small, .small, .hint, .sub, th, caption { font-size: max(12px, 0.85em); }
+
+/* Tabelle: si scorrono di lato invece di uscire dalla pagina */
+.tab-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+table { max-width: 100%; }
+th, td { padding-top: 9px; padding-bottom: 9px; }
+
+/* Finestre (modali) sempre dentro lo schermo */
+[class*="modal"] > div, [id*="modal"] > div, .modal-box, .modal-content, dialog {
+    max-height: 94vh; max-height: 94dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 100%;
+}
+
+/* Pagina aperta dentro la Home: la barra in alto della Home basta, si recupera spazio */
+html.embed body { padding: 8px !important; }
+html.embed .page-container { padding: 14px !important; border-radius: 10px; }
+html.embed body > .topbar:has(#topbar-operatore-nome) { display: none !important; }
+
+/* Tablet in verticale (600-900 px): moduli a 2 colonne al massimo */
+@media (min-width: 600px) and (max-width: 900px) {
+    .form-row, .grid-form, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .btn-row, .actions { flex-wrap: wrap; }
+}
+/* Tablet in orizzontale con poca altezza (es. 960x600): si recupera spazio in verticale */
+@media (max-height: 640px) and (orientation: landscape) {
+    html.embed body { padding: 6px !important; }
+    html.embed .page-container { padding: 10px !important; }
+    h1 { font-size: 1.25em !important; }
+}
+
+/* Etichette e badge: leggibili anche piccoli */
+code, .badge, .badge-err, .badge-ruolo, .chip { font-size: max(12px, 0.85em); }
+/* Link dentro le tabelle: area di tocco più comoda */
+td a, td .lnk { display: inline-block; padding: 10px 6px; }
+td a.btn, td a.btn-sm { padding: 9px 12px; }
+
+/* ===================== v2: A MISURA DI DITO (tablet 10") ===================== */
+/* Vale per tutte le pagine del tablet, compresi i registri HACCP della Home (temperature, preparazioni, merci, tracciabilità, aree, pulizie, pest control, sicurezza). */
+:root { --tocco: 52px; }
+/* Home: icone grandi, etichette leggibili */
+.dash-nav-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 14px !important; }
+.dash-nav-item { min-height: 124px !important; padding: 16px 8px 12px !important; gap: 8px !important; border-radius: 16px !important; }
+.dash-nav-icon { font-size: 2.6em !important; }
+.dash-nav-label { font-size: 1em !important; }
+.tile-badge { font-size: 12px !important; padding: 4px 9px !important; }
+/* Campi: alti 52 px, testo 18 px */
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]):not([type=color]), select, textarea { min-height: var(--tocco) !important; font-size: 18px !important; padding: 10px 14px !important; border-radius: 12px !important; }
+textarea { min-height: 96px !important; }
+label { font-size: 15px; }
+/* Pulsanti: alti 52 px, testo 16 px */
+button, .btn, a.btn, .btn-sm, .btn-card, .btn-home, .ca-mini, .btn-chart-filter, .tab, summary { min-height: var(--tocco) !important; font-size: 16px !important; padding: 10px 18px !important; border-radius: 12px !important; }
+.btn-primary { min-height: 60px !important; font-size: 18px !important; }
+td .btn, td a, td button { min-height: 48px !important; min-width: 48px !important; }
+td a, td .lnk { padding: 12px 10px; font-size: 15px; }
+/* Caselle di spunta: 30 px, si tocca tutta la riga */
+input[type=checkbox], input[type=radio] { width: 30px !important; height: 30px !important; min-height: 0 !important; transform: none !important; flex: none; }
+.check-item { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; font-size: 16px; }
+label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; font-size: 16px; }
+/* Tasti +/−, interruttori, stepper */
+.gt-t button, .q button, .stepper-btn { width: 60px !important; height: 60px !important; min-height: 60px !important; font-size: 1.9em !important; padding: 0 !important; }
+.gt-sw { width: 96px !important; height: 50px !important; min-height: 0 !important; padding: 0 !important; } .gt-sw::after { width: 42px !important; height: 42px !important; } .gt-sw.on::after { left: 50px !important; }
+/* Griglia profili/ospiti */
+.profiles-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important; gap: 14px !important; }
+/* Tabelle: righe alte, testo 15 px */
+th, td { padding: 14px 10px !important; font-size: 15px !important; }
+/* Aria tra gli elementi */
+.form-group { margin-bottom: 18px !important; }
+.card { padding: 20px !important; border-radius: 16px !important; }
+/* Pulsanti piccoli di chiusura/icona: area di tocco minima 48 px senza deformarli */
+.close, .btn-x, [aria-label="Chiudi"] { min-width: 48px !important; min-height: 48px !important; }
+/* Pulsanti dentro la barra in alto: restano compatti ma toccabili */
+.topbar button, .topbar a, header button, header a { min-height: 48px !important; }
+}

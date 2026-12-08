@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Posti letto e camere - Residenza Ponte D'Oro</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+
+<style>
+:root{--pri:#0f766e;--pri2:#115e59;--bg:#f1f5f9;--bordo:#cbd5e1;--txt:#1e293b;--tenue:#64748b;
+ --occ:#0f766e;--occ-bg:#ccfbf1;--lib:#15803d;--lib-bg:#f0fdf4;--pre:#b45309;--pre-bg:#fffbeb;--fs:#64748b;--fs-bg:#e2e8f0;--ko:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;font-size:15px}
+.hidden{display:none!important}
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.topbar h1{font-size:19px;margin:0;color:var(--pri2)}
+.topbar .u{font-size:13px;color:#475569}
+.btn{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--bordo);background:#fff;color:var(--pri2);font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-family:inherit}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri2)}
+.btn.ko{color:var(--ko);border-color:#fca5a5}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.wrap{max-width:1300px;margin:0 auto;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi span{font-size:12px;color:var(--tenue);text-transform:uppercase;font-weight:700}
+.kpi.occ b{color:var(--occ)}.kpi.lib b{color:var(--lib)}.kpi.pre b{color:var(--pre)}.kpi.warn b{color:var(--ko)}
+.alerts{margin-bottom:14px;display:grid;gap:8px}
+.alert{border-radius:8px;padding:10px 12px;font-size:14px;border:1px solid}
+.alert.w{background:#fff7ed;border-color:#fdba74;color:#7c2d12}
+.alert.k{background:#fef2f2;border-color:#fca5a5;color:#7f1d1d}
+.alert.i{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.alert .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{min-height:42px;padding:0 16px;border-radius:8px 8px 0 0;border:1px solid var(--bordo);background:#e2e8f0;cursor:pointer;font-weight:700;color:#334155;font-family:inherit;font-size:14px}
+.tab.on{background:#fff;color:var(--pri2);border-bottom-color:#fff}
+.panel{background:#fff;border:1px solid var(--bordo);border-radius:0 10px 10px 10px;padding:14px}
+.filtri{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.in{min-height:40px;padding:6px 10px;border:1px solid var(--bordo);border-radius:8px;font-size:15px;font-family:inherit;background:#fff;color:var(--txt);width:100%}
+.filtri .in{width:auto;min-width:180px}
+label.l{display:block;font-size:12px;font-weight:700;color:var(--tenue);margin:8px 0 3px}
+.camere{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.camera{border:1px solid var(--bordo);border-radius:12px;background:#fff;overflow:hidden}
+.camera h3{margin:0;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.camera h3 small{font-weight:400;color:var(--tenue)}
+.letti{padding:8px;display:grid;gap:8px}
+.letto{border:2px solid;border-radius:10px;padding:9px 10px;text-align:left;cursor:pointer;font-family:inherit;font-size:14px;width:100%;min-height:64px;background:#fff;color:var(--txt)}
+.letto .t{font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.03em;display:flex;justify-content:space-between;gap:6px}
+.letto .n{font-size:15px;font-weight:700;margin-top:2px}
+.letto .s{font-size:12px;color:#334155;margin-top:2px}
+.letto.occ{border-color:var(--occ);background:var(--occ-bg)}.letto.occ .t{color:var(--occ)}
+.letto.lib{border-color:#86efac;background:var(--lib-bg)}.letto.lib .t{color:var(--lib)}
+.letto.pre{border-color:#fcd34d;background:var(--pre-bg)}.letto.pre .t{color:var(--pre)}
+.letto.fs{border-color:#94a3b8;background:var(--fs-bg);color:#475569}.letto.fs .t{color:var(--fs)}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;background:#fee2e2;color:#991b1b}
+.pill.pr{background:#ffedd5;color:#9a3412}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--tenue);text-transform:uppercase}
+.scroll{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;background:#f8fafc}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:12px}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:14px;padding:16px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.box h2{margin:0 0 4px;font-size:18px;color:var(--pri2)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:80;display:none;max-width:92vw}
+.stato{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.stato.attiva{background:#fef3c7;color:#92400e}.stato.entrata{background:#dcfce7;color:#166534}.stato.annullata,.stato.scaduta{background:#e2e8f0;color:#475569}
+.stampa-head{display:none}
+@media print{
+ body{background:#fff;font-size:11pt}
+ .topbar,.tabs,.filtri,.kpis,.alerts,.modal,.toast,.no-print{display:none!important}
+ .panel{border:0;padding:0}
+ .stampa-head{display:block;text-align:center;margin-bottom:10px}
+ .camera{break-inside:avoid}
+ .camere{grid-template-columns:repeat(2,1fr)}
+ .tabpanel:not(.stampabile){display:none!important}
+ .wrap{padding:0}
+}
+</style>
+<link rel="stylesheet" href="tablet_adatta.css">
+<style>html.sola-lettura #t-pren, html.sola-lettura #t-storico, html.sola-lettura #t-conf { display: none !important; } html.sola-lettura .alerts .btn { pointer-events: none; background: transparent; border-color: transparent; box-shadow: none; } .avviso-sl { display: none; } html.sola-lettura .avviso-sl { display: block; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-weight: 600; }</style>
+</head>
+<body>
+
+<div class="topbar no-print">
+  <div><h1>🛏️ Posti letto e camere</h1><span class="u">👤 <b id="uNome">Non identificato</b> · <span id="uRuolo"></span></span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" onclick="window.print()">🖨️ Stampa pianta</button>
+    <a class="btn pri" href="index.html">← Dashboard</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="stampa-head"><h2 style="margin:0">Residenza Servita "Ponte D'Oro" – Pianta dei posti letto</h2><div id="dataStampa"></div></div>
+  <div class="avviso-sl no-print">👁️ Sola consultazione: puoi vedere camere, letti e chi li occupa. Assegnazioni, spostamenti e prenotazioni li gestisce la Direzione o il coordinatore.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="alerts" id="alerts"></div>
+
+  <div class="tabs no-print">
+    <button class="tab on" id="t-mappa" onclick="tab('mappa')">🗺️ Camere e letti</button>
+    <button class="tab" id="t-pren" onclick="tab('pren')">📅 Prenotazioni</button>
+    <button class="tab" id="t-storico" onclick="tab('storico')">🕘 Storico</button>
+    <button class="tab" id="t-conf" onclick="tab('conf')">⚙️ Configura camere</button>
+  </div>
+
+  <!-- MAPPA -->
+  <div class="panel tabpanel stampabile" id="p-mappa">
+    <div class="filtri no-print">
+      <input class="in" id="cerca" placeholder="🔍 Cerca ospite o camera…" oninput="renderMappa()">
+      <select class="in" id="filtroStato" onchange="renderMappa()">
+        <option value="tutte">Tutte le camere</option><option value="liberi">Con letti liberi</option><option value="occupate">Con letti occupati</option><option value="prenotati">Con letti prenotati</option>
+      </select>
+    </div>
+    <div id="mappa"></div>
+  </div>
+
+  <!-- PRENOTAZIONI -->
+  <div class="panel tabpanel hidden" id="p-pren">
+    <div class="filtri">
+      <button class="btn pri" onclick="formPrenotazione()">➕ Nuova prenotazione</button>
+      <select class="in" id="filtroPren" onchange="renderPren()"><option value="attive">Solo attive</option><option value="tutte">Tutte</option></select>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Nominativo</th><th>Ingresso previsto</th><th>Posto</th><th>Caparra / scadenza</th><th>Stato</th><th></th></tr></thead><tbody id="tbPren"></tbody></table></div>
+    <p class="hidden" id="prenVuoto" style="color:var(--tenue)">Nessuna prenotazione.</p>
+    <p style="font-size:13px;color:var(--tenue)">Come da condizioni di ingresso, la prenotazione/caparra ha validità di 30 giorni dal versamento: la scadenza si calcola da sola dalla data del versamento e si può correggere.</p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="panel tabpanel hidden" id="p-storico">
+    <div class="filtri"><input class="in" id="cercaStorico" placeholder="🔍 Cerca ospite…" oninput="renderStorico()"></div>
+    <div class="scroll"><table><thead><tr><th>Data</th><th>Evento</th><th>Ospite / nominativo</th><th>Da</th><th>A</th><th>Operatore</th></tr></thead><tbody id="tbStorico"></tbody></table></div>
+  </div>
+
+  <!-- CONFIGURAZIONE -->
+  <div class="panel tabpanel hidden" id="p-conf">
+    <div id="confBloccata" class="alert i hidden">La configurazione delle camere è riservata a Amministrazione, Proprietà, Direzione e Coordinatore.</div>
+    <div id="confCorpo">
+      <div class="card">
+        <b>➕ Nuova camera</b>
+        <div class="grid3">
+          <div><label class="l">Nome *</label><input class="in" id="nc_nome" placeholder="Es. Camera 1"></div>
+          <div><label class="l">Piano</label><input class="in" id="nc_piano" placeholder="Es. Piano terra"></div>
+          <div><label class="l">Numero di letti *</label><select class="in" id="nc_n"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label class="l">Tipo di posto dei letti</label><select class="in" id="nc_tp"><option value="ORDINARIO">Ordinario</option><option value="PRONTA_ACCOGLIENZA">Pronta accoglienza</option></select></div>
+          <div><label class="l">Note (bagno, esposizione…)</label><input class="in" id="nc_note"></div>
+        </div>
+        <p><button class="btn pri" onclick="creaCamera()">Aggiungi camera</button></p>
+        <details><summary style="cursor:pointer;font-weight:700">Creazione rapida di più camere uguali</summary>
+          <div class="grid3">
+            <div><label class="l">Prefisso</label><input class="in" id="g_pref" value="Camera "></div>
+            <div><label class="l">Dal numero</label><input class="in" type="number" id="g_da" value="1" min="1"></div>
+            <div><label class="l">Quante camere</label><input class="in" type="number" id="g_n" value="6" min="1" max="30"></div>
+          </div>
+          <div class="grid2">
+            <div><label class="l">Letti per camera</label><select class="in" id="g_letti"><option>1</option><option selected>2</option><option>3</option></select></div>
+            <div><label class="l">Tipo di posto</label><select class="in" id="g_tp"><option value="ORDINARIO">Ordinario</option><option value="PRONTA_ACCOGLIENZA">Pronta accoglienza</option></select></div>
+          </div>
+          <p><button class="btn" onclick="generaCamere()">Crea le camere</button></p>
+        </details>
+      </div>
+      <div id="elencoConf"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)chiudiModal()"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro"
+};
+firebase.initializeApp(firebaseConfig);
+const fbDb = firebase.database();
+const NODO = 'gestionale_db/posti_letto';
+
+/* ---------- utilità ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const isoD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const oggiISO = () => isoD(new Date());
+const fData = (iso) => { if (!iso) return '-'; const p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
+const piuGiorni = (iso, n) => { const p = iso.split('-').map(Number); return isoD(new Date(p[0], p[1] - 1, p[2] + n)); };
+const giorniA = (iso) => { const p = iso.split('-').map(Number), o = new Date(); const a = new Date(o.getFullYear(), o.getMonth(), o.getDate()); return Math.round((new Date(p[0], p[1] - 1, p[2]) - a) / 86400000); };
+const arr = (d) => !d ? [] : (Array.isArray(d) ? d : Object.values(d)).filter(x => x && typeof x === 'object');
+const eta = (dob) => { if (!dob) return null; const n = new Date(dob), o = new Date(); let e = o.getFullYear() - n.getFullYear(); const m = o.getMonth() - n.getMonth(); if (m < 0 || (m === 0 && o.getDate() < n.getDate())) e--; return e > 0 ? e : null; };
+const nuovoId = () => String(Date.now()) + String(Math.floor(Math.random() * 900 + 100));
+function toast(m, ms) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms || 3200); }
+function operatore() { try { const o = JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null'); if (o) return { id: String(o.id), nome: `${o.nome || ''} ${o.cognome || ''}`.trim() || 'Operatore', incarico: o.incarico || '' }; } catch (e) {} return { id: 'N/D', nome: 'Operatore', incarico: '' }; }
+const puoConfigurare = () => (window.AuthCore && AuthCore.eAdmin ? AuthCore.eAdmin() : false) || /amministra|propriet|titolare|direzione|coordinatore/i.test(operatore().incarico);
+function chiediMotivoLibero() { return true; }
+
+/* ---------- dati ---------- */
+let camere = [], occ = {}, pren = [], storico = [], ospiti = [], cap = { ord: 12, pro: 2 };
+const sortCam = (a, b) => (a.ordine || 0) - (b.ordine || 0) || String(a.nome).localeCompare(String(b.nome), 'it', { numeric: true });
+const lettiDi = (c) => arr(c.letti).sort((a, b) => String(a.etichetta).localeCompare(String(b.etichetta), 'it', { numeric: true }));
+const ospiteById = (id) => ospiti.find(o => String(o.id) === String(id));
+const presenti = () => ospiti.filter(o => !o.fine_servizio);
+const eTipoPronta = (o) => o && (o.pronta_accoglienza === true || o.tipo_posto === 'PRONTA_ACCOGLIENZA');
+function tuttiLetti() { const r = []; camere.forEach(c => lettiDi(c).forEach(l => r.push({ c, l }))); return r; }
+const etichettaPosto = (c, l) => `${c.nome} · ${l.etichetta}`;
+function trovaLetto(lid) { for (const c of camere) { const l = arr(c.letti).find(x => String(x.id) === String(lid)); if (l) return { c, l }; } return null; }
+function prenDelLetto(lid) { return pren.find(p => p.stato === 'attiva' && String(p.letto_id) === String(lid)); }
+function statoLetto(c, l) {
+    if (l.fuori_servizio) return { t: 'fs' };
+    const o = occ[l.id]; if (o) return { t: 'occ', o, osp: ospiteById(o.ospite_id) };
+    const p = prenDelLetto(l.id); if (p) return { t: 'pren', p };
+    return { t: 'lib' };
+}
+const lettoDiOspite = (id) => { for (const lid of Object.keys(occ)) if (String(occ[lid].ospite_id) === String(id)) return lid; return null; };
+
+function avvia() {
+    $('dataStampa').textContent = 'Situazione al ' + fData(oggiISO());
+    const op = operatore(); $('uNome').textContent = op.nome; $('uRuolo').textContent = op.incarico ? 'Ruolo: ' + op.incarico : '';
+    fbDb.ref('gestionale_db/ospiti').on('value', s => { ospiti = arr(s.val()); renderTutto(); });
+    fbDb.ref('gestionale_db/configurazione_capienza').on('value', s => { const c = s.val(); if (c) cap = { ord: parseInt(c.posti_ordinari) || 12, pro: parseInt(c.posti_pronta) || 2 }; renderTutto(); });
+    fbDb.ref(NODO).on('value', s => {
+        const v = s.val() || {};
+        camere = arr(v.camere).sort(sortCam); occ = v.occupazioni || {}; pren = arr(v.prenotazioni);
+        storico = arr(v.storico).sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+        renderTutto();
+    });
+}
+AuthCore.proteggi();
+firebase.auth().onAuthStateChanged(u => { if (u && !u.isAnonymous && !avvia._ok) { avvia._ok = true; avvia(); } });
+
+/* ---------- audit e storico ---------- */
+function audit(tipo, ospite, dettaglio) {
+    const op = operatore(); const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    return fbDb.ref(`gestionale_db/audit_logs/${id}`).set({ id, timestamp: new Date().toISOString(), operatore_id: op.id, operatore_nome: op.nome,
+        ospite_id: ospite ? String(ospite.id || '') : '', ospite_nome: ospite ? (ospite.nome || '') : '', tipo_operazione: tipo, modulo: 'POSTI_LETTO', dettaglio }).catch(() => {});
+}
+function vociStorico(evento, nome, da, a, ospiteId) {
+    const id = nuovoId();
+    return { [`storico/${id}`]: { id, quando: new Date().toISOString(), evento, ospite_id: ospiteId ? String(ospiteId) : '', nome: nome || '', da: da || '', a: a || '', operatore: operatore().nome } };
+}
+/* Profilo in sola consultazione (OSS): vede la pianta, non può assegnare, spostare, liberare, prenotare o configurare (vedi ruoli_tablet.js) */
+const SOLA_LETTURA = !!(window.RuoliTablet && RuoliTablet.limite('letti_sola_lettura'));
+if (SOLA_LETTURA) document.documentElement.classList.add('sola-lettura');
+async function aggiorna(percorsi) { if (SOLA_LETTURA) { alert('⛔ Sola consultazione: le modifiche ai letti le fa la Direzione o il coordinatore.'); throw new Error('sola lettura'); } return fbDb.ref(NODO).update(percorsi); }
+
+/* ---------- riepilogo e avvisi ---------- */
+function renderTutto() {
+    renderKpi(); renderAvvisi();
+    if (!$('p-mappa').classList.contains('hidden')) renderMappa();
+    if (!$('p-pren').classList.contains('hidden')) renderPren();
+    if (!$('p-storico').classList.contains('hidden')) renderStorico();
+    if (!$('p-conf').classList.contains('hidden')) renderConf();
+}
+function conteggi() {
+    let tot = 0, o = 0, p = 0, l = 0, fs = 0;
+    tuttiLetti().forEach(({ c, l: lt }) => { const s = statoLetto(c, lt); if (s.t === 'fs') fs++; else { tot++; if (s.t === 'occ') o++; else if (s.t === 'pren') p++; else l++; } });
+    return { tot, o, p, l, fs };
+}
+function renderKpi() {
+    const k = conteggi(); const senza = presenti().filter(x => !lettoDiOspite(x.id)).length;
+    $('kpis').innerHTML = `
+      <div class="kpi"><span>Posti autorizzati</span><b>${cap.ord + cap.pro}</b><small style="color:var(--tenue)">${cap.ord} ordinari + ${cap.pro} pronta acc.</small></div>
+      <div class="kpi"><span>Letti configurati</span><b>${k.tot}</b>${k.fs ? `<small style="color:var(--tenue)">+ ${k.fs} fuori servizio</small>` : ''}</div>
+      <div class="kpi occ"><span>Occupati</span><b>${k.o}</b></div>
+      <div class="kpi pre"><span>Prenotati</span><b>${k.p}</b></div>
+      <div class="kpi lib"><span>Liberi</span><b>${k.l}</b></div>
+      <div class="kpi ${senza ? 'warn' : ''}"><span>Ospiti senza letto</span><b>${senza}</b></div>`;
+}
+function renderAvvisi() {
+    const a = []; const oggi = oggiISO();
+    if (!camere.length) a.push(`<div class="alert i">Non ci sono ancora camere: apri «⚙️ Configura camere» per inserire le camere e i letti della struttura.</div>`);
+    const senza = presenti().filter(x => !lettoDiOspite(x.id));
+    if (camere.length && senza.length) a.push(`<div class="alert w"><b>Ospiti presenti senza letto assegnato (${senza.length}):</b><div class="row">${senza.map(o => `<button class="btn sm" onclick="modalAssegnaOspite('${esc(o.id)}')">🛏️ ${esc(o.nome)}</button>`).join('')}</div></div>`);
+    const orfani = Object.keys(occ).filter(lid => { const o = ospiteById(occ[lid].ospite_id); return !o || o.fine_servizio; });
+    if (orfani.length) a.push(`<div class="alert k"><b>Letti occupati da ospiti dimessi o non più in anagrafica:</b><div class="row">${orfani.map(lid => { const t = trovaLetto(lid); const o = ospiteById(occ[lid].ospite_id); return `<button class="btn sm" onclick="modalLibera('${esc(lid)}')">Libera ${t ? esc(etichettaPosto(t.c, t.l)) : esc(lid)} (${esc(o ? o.nome : 'ospite non trovato')})</button>`; }).join('')}</div></div>`);
+    const scad = pren.filter(p => p.stato === 'attiva' && p.scadenza && giorniA(p.scadenza) <= 5);
+    if (scad.length) a.push(`<div class="alert w"><b>Prenotazioni da gestire:</b><ul style="margin:6px 0 0 18px;padding:0">${scad.map(p => { const g = giorniA(p.scadenza); return `<li>${esc(p.nominativo)}: ${g < 0 ? `<b>scaduta da ${-g} gg</b>` : g === 0 ? '<b>scade oggi</b>' : `scade tra ${g} gg`} (${fData(p.scadenza)}) — <a href="#" onclick="tab('pren');return false;">apri</a></li>`; }).join('')}</ul></div>`);
+    const prossime = pren.filter(p => p.stato === 'attiva' && p.data_ingresso_prevista && giorniA(p.data_ingresso_prevista) >= 0 && giorniA(p.data_ingresso_prevista) <= 3);
+    if (prossime.length) a.push(`<div class="alert i"><b>Ingressi previsti nei prossimi giorni:</b> ${prossime.map(p => `${esc(p.nominativo)} (${fData(p.data_ingresso_prevista)})`).join(', ')}</div>`);
+    const lettiAttivi = tuttiLetti().filter(({ l }) => !l.fuori_servizio);
+    const nOrd = lettiAttivi.filter(({ l }) => l.tipo_posto !== 'PRONTA_ACCOGLIENZA').length, nPro = lettiAttivi.length - nOrd;
+    if (nOrd > cap.ord || nPro > cap.pro) a.push(`<div class="alert k"><b>Attenzione capienza:</b> i letti configurati (${nOrd} ordinari, ${nPro} pronta accoglienza) superano i posti autorizzati (${cap.ord} + ${cap.pro}). Metti fuori servizio i letti in eccesso o correggi i tipi di posto.</div>`);
+    const incoerenti = Object.keys(occ).map(lid => ({ lid, o: ospiteById(occ[lid].ospite_id), t: trovaLetto(lid) })).filter(x => x.o && !x.o.fine_servizio && x.t && (eTipoPronta(x.o) !== (x.t.l.tipo_posto === 'PRONTA_ACCOGLIENZA')));
+    if (incoerenti.length) a.push(`<div class="alert i">Tipo di posto diverso tra anagrafica e letto: ${incoerenti.map(x => `${esc(x.o.nome)} (${eTipoPronta(x.o) ? 'pronta accoglienza' : 'ordinario'}) in ${esc(etichettaPosto(x.t.c, x.t.l))}`).join('; ')}.</div>`);
+    $('alerts').innerHTML = a.join('');
+}
+
+/* ---------- schede e mappa ---------- */
+function tab(n) {
+    if (SOLA_LETTURA && n !== 'mappa') n = 'mappa';
+    ['mappa', 'pren', 'storico', 'conf'].forEach(x => { $('p-' + x).classList.toggle('hidden', x !== n); $('t-' + x).classList.toggle('on', x === n); });
+    renderTutto();
+}
+function renderMappa() {
+    const q = ($('cerca').value || '').toLowerCase().trim(), f = $('filtroStato').value;
+    if (!camere.length) { $('mappa').innerHTML = '<p style="color:var(--tenue)">Nessuna camera configurata.</p>'; return; }
+    const html = camere.map(c => {
+        const letti = lettiDi(c); const stati = letti.map(l => statoLetto(c, l));
+        const testo = (c.nome + ' ' + stati.map(s => (s.osp ? s.osp.nome : '') + ' ' + (s.p ? s.p.nominativo : '')).join(' ')).toLowerCase();
+        if (q && !testo.includes(q)) return '';
+        if (f === 'liberi' && !stati.some(s => s.t === 'lib')) return '';
+        if (f === 'occupate' && !stati.some(s => s.t === 'occ')) return '';
+        if (f === 'prenotati' && !stati.some(s => s.t === 'pren')) return '';
+        const occN = stati.filter(s => s.t === 'occ').length;
+        return `<div class="camera"><h3><span>${esc(c.nome)} ${c.piano ? `<small>· ${esc(c.piano)}</small>` : ''}</span><small>${occN}/${letti.filter(l => !l.fuori_servizio).length} occupati</small></h3>
+          <div class="letti">${letti.map((l, i) => {
+            const s = stati[i]; const pr = l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? '<span class="pill pr">pronta acc.</span>' : '';
+            let cls = s.t, tt, nome = '', sub = '';
+            if (s.t === 'occ') { tt = 'Occupato'; nome = esc(s.osp ? s.osp.nome : 'Ospite non trovato'); const e = s.osp && eta(s.osp.dob); sub = `dal ${fData(s.o.dal)}${e ? ' · ' + e + ' anni' : ''}`; if (!s.osp || s.osp.fine_servizio) sub += ' · <b style="color:var(--ko)">da liberare</b>'; }
+            else if (s.t === 'pren') { tt = 'Prenotato'; nome = esc(s.p.nominativo); const g = s.p.scadenza ? giorniA(s.p.scadenza) : null; sub = `ingresso ${fData(s.p.data_ingresso_prevista)}${g !== null && g < 0 ? ' · <b style="color:var(--ko)">prenotazione scaduta</b>' : ''}`; }
+            else if (s.t === 'fs') { tt = 'Fuori servizio'; nome = esc(l.motivo_fs || ''); }
+            else { tt = 'Libero'; nome = '—'; }
+            return `<button class="letto ${cls}" onclick="clickLetto('${esc(c.id)}','${esc(l.id)}')"><div class="t"><span>${esc(l.etichetta)} · ${tt}</span>${pr}</div><div class="n">${nome}</div>${sub ? `<div class="s">${sub}</div>` : ''}</button>`;
+          }).join('')}</div>${c.note ? `<div style="padding:0 12px 8px;font-size:12px;color:var(--tenue)">${esc(c.note)}</div>` : ''}</div>`;
+    }).join('');
+    $('mappa').innerHTML = html ? `<div class="camere">${html}</div>` : '<p style="color:var(--tenue)">Nessuna camera corrisponde ai filtri.</p>';
+}
+
+/* ---------- finestre ---------- */
+function apriModal(h) { $('modalBox').innerHTML = h; $('modal').classList.add('on'); }
+function chiudiModal() { $('modal').classList.remove('on'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiModal(); });
+const optOspitiSenzaLetto = (sel) => presenti().filter(o => !lettoDiOspite(o.id)).sort((a, b) => String(a.nome).localeCompare(b.nome)).map(o => `<option value="${esc(o.id)}" ${String(sel) === String(o.id) ? 'selected' : ''}>${esc(o.nome)}${eTipoPronta(o) ? ' (pronta acc.)' : ''}</option>`).join('');
+function optLettiLiberi(escludi, preferisciPronta) {
+    return tuttiLetti().filter(({ c, l }) => statoLetto(c, l).t === 'lib' && String(l.id) !== String(escludi)).map(({ c, l }) => `<option value="${esc(l.id)}">${esc(etichettaPosto(c, l))}${l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? ' (pronta acc.)' : ''}</option>`).join('');
+}
+
+function clickLetto(cid, lid) {
+    const t = trovaLetto(lid); if (!t) return; const { c, l } = t; const s = statoLetto(c, l); const nm = esc(etichettaPosto(c, l));
+    if (SOLA_LETTURA) {
+        const o = s.osp, e = o && eta(o.dob);
+        const corpo = s.t === 'lib' ? '<p style="color:var(--lib);font-weight:700">Letto libero</p>'
+            : s.t === 'occ' ? `<p><b>${esc(o ? o.nome : 'Ospite non trovato')}</b>${e ? ` · ${e} anni` : ''}<br><span style="color:var(--tenue)">In questo letto dal ${fData(s.o.dal)}</span></p>`
+            : s.t === 'pren' ? `<p><span class="stato attiva">Prenotato</span><br>Ingresso previsto: ${fData(s.p.data_ingresso_prevista)}</p>`
+            : `<p style="color:var(--fs);font-weight:700">Fuori servizio${l.motivo_fs ? ': ' + esc(l.motivo_fs) : ''}</p>`;
+        apriModal(`<h2>${nm}</h2>${corpo}<p style="font-size:13px;color:var(--tenue)">👁️ Sola consultazione.</p><p><button class="btn" onclick="chiudiModal()">Chiudi</button></p>`);
+        return;
+    }
+    if (s.t === 'lib') {
+        const opts = optOspitiSenzaLetto();
+        apriModal(`<h2>${nm}</h2><p style="color:var(--lib);font-weight:700;margin:0 0 8px">Letto libero</p>
+          ${opts ? `<label class="l">Assegna un ospite presente</label><select class="in" id="m_osp">${opts}</select><label class="l">Dal giorno</label><input class="in" type="date" id="m_dal" value="${oggiISO()}">
+          <p><button class="btn pri" onclick="assegna('${esc(lid)}', $('m_osp').value, $('m_dal').value)">🛏️ Assegna</button></p>` : '<p style="color:var(--tenue)">Tutti gli ospiti presenti hanno già un letto.</p>'}
+          <hr><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="formPrenotazione(null,'${esc(lid)}')">📅 Prenota questo letto</button>
+          <button class="btn" onclick="modalFuoriServizio('${esc(lid)}')">⛔ Metti fuori servizio</button><button class="btn" onclick="chiudiModal()">Chiudi</button></div>`);
+    } else if (s.t === 'occ') {
+        const o = s.osp; const e = o && eta(o.dob);
+        apriModal(`<h2>${nm}</h2><p style="margin:0 0 8px"><b>${esc(o ? o.nome : 'Ospite non trovato')}</b>${e ? ` · ${e} anni` : ''}<br><span style="color:var(--tenue)">In questo letto dal ${fData(s.o.dal)}</span></p>
+          <label class="l">Sposta in un altro letto libero</label>
+          <select class="in" id="m_nuovo"><option value="">— scegli —</option>${optLettiLiberi(lid)}</select>
+          <p><button class="btn" onclick="sposta('${esc(lid)}', $('m_nuovo').value)">↔️ Sposta</button></p><hr>
+          <label class="l">Libera il letto (ospite non più in questo letto)</label>
+          <select class="in" id="m_motivo"><option>Dimissione</option><option>Decesso</option><option>Trasferimento ad altra struttura</option><option>Rientro in famiglia</option><option>Altro</option></select>
+          <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ko" onclick="libera('${esc(lid)}', $('m_motivo').value)">Libera il letto</button><button class="btn" onclick="chiudiModal()">Chiudi</button></p>
+          ${o ? `<p style="font-size:13px"><a href="anagrafica_ospiti.html" target="_blank">Apri anagrafica ↗</a> · <a href="condizioni_ingresso.html?ospite=${encodeURIComponent(o.id)}" target="_blank">Condizioni di ingresso ↗</a></p>` : ''}`);
+    } else if (s.t === 'pren') {
+        const p = s.p;
+        apriModal(`<h2>${nm}</h2><p style="margin:0 0 8px"><span class="stato attiva">Prenotato</span> <b>${esc(p.nominativo)}</b><br>Ingresso previsto: ${fData(p.data_ingresso_prevista)}${p.scadenza ? ` · scadenza prenotazione ${fData(p.scadenza)}` : ''}${p.telefono ? `<br>Tel. ${esc(p.telefono)}` : ''}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="modalConverti('${esc(p.id)}')">✅ L'ospite è arrivato</button><button class="btn" onclick="formPrenotazione('${esc(p.id)}')">✏️ Modifica</button>
+          <button class="btn ko" onclick="chiudiPrenotazione('${esc(p.id)}','annullata')">Annulla prenotazione</button><button class="btn" onclick="chiudiModal()">Chiudi</button></div>`);
+    } else {
+        apriModal(`<h2>${nm}</h2><p style="color:var(--fs);font-weight:700">Fuori servizio${l.motivo_fs ? ': ' + esc(l.motivo_fs) : ''}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="setFuoriServizio('${esc(c.id)}','${esc(l.id)}',false,'')">Rimetti in servizio</button><button class="btn" onclick="chiudiModal()">Chiudi</button></div>`);
+    }
+}
+function modalAssegnaOspite(oid) {
+    const o = ospiteById(oid); if (!o) return;
+    const opts = tuttiLetti().filter(({ c, l }) => statoLetto(c, l).t === 'lib').map(({ c, l }) => `<option value="${esc(l.id)}">${esc(etichettaPosto(c, l))}${l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? ' (pronta acc.)' : ''}</option>`).join('');
+    apriModal(`<h2>Assegna un letto a ${esc(o.nome)}</h2>${opts ? `<label class="l">Letto libero</label><select class="in" id="m_letto">${opts}</select><label class="l">Dal giorno</label><input class="in" type="date" id="m_dal" value="${esc(o.ingresso && o.ingresso <= oggiISO() ? o.ingresso : oggiISO())}">
+      <p><button class="btn pri" onclick="assegna($('m_letto').value, '${esc(o.id)}', $('m_dal').value)">🛏️ Assegna</button> <button class="btn" onclick="chiudiModal()">Annulla</button></p>` : '<p>Non ci sono letti liberi.</p><button class="btn" onclick="chiudiModal()">Chiudi</button>'}`);
+}
+function modalLibera(lid) {
+    const t = trovaLetto(lid); const o = ospiteById((occ[lid] || {}).ospite_id);
+    apriModal(`<h2>Libera ${t ? esc(etichettaPosto(t.c, t.l)) : ''}</h2><p>${esc(o ? o.nome : 'Ospite non trovato')} non è più in questo letto.</p>
+      <label class="l">Motivo</label><select class="in" id="m_motivo"><option>Dimissione</option><option>Decesso</option><option>Trasferimento ad altra struttura</option><option>Rientro in famiglia</option><option>Altro</option></select>
+      <p><button class="btn ko" onclick="libera('${esc(lid)}', $('m_motivo').value)">Libera il letto</button> <button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+function modalFuoriServizio(lid) {
+    apriModal(`<h2>Fuori servizio</h2><label class="l">Motivo (manutenzione, sanificazione, guasto…)</label><input class="in" id="m_fs" placeholder="Es. materasso da sostituire">
+      <p><button class="btn pri" onclick="(function(){const t=trovaLetto('${esc(lid)}');setFuoriServizio(t.c.id,'${esc(lid)}',true,$('m_fs').value.trim());})()">Conferma</button> <button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+
+/* ---------- azioni sui letti ---------- */
+async function assegna(lid, oid, dal) {
+    if (!lid || !oid) return toast('Scegli ospite e letto.');
+    const t = trovaLetto(lid), o = ospiteById(oid); if (!t || !o) return;
+    try {
+        const att = (await fbDb.ref(`${NODO}/occupazioni/${lid}`).once('value')).val();
+        if (att) { alert('Questo letto è stato appena occupato da un altro operatore.'); return; }
+        const gia = lettoDiOspite(oid); if (gia) { alert(`${o.nome} ha già un letto: usa «Sposta».`); return; }
+        const p = prenDelLetto(lid); if (p && !confirm(`Il letto è prenotato per ${p.nominativo}. Assegnarlo comunque a ${o.nome}?`)) return;
+        if (eTipoPronta(o) !== (t.l.tipo_posto === 'PRONTA_ACCOGLIENZA') && !confirm(`${o.nome} è ${eTipoPronta(o) ? 'in pronta accoglienza' : 'un ospite ordinario'}, ma il letto è ${t.l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? 'di pronta accoglienza' : 'ordinario'}. Continuare?`)) return;
+        const path = { [`occupazioni/${lid}`]: { letto_id: lid, camera_id: t.c.id, ospite_id: String(oid), dal: dal || oggiISO(), assegnato_da: operatore().nome, assegnato_il: new Date().toISOString() },
+            ...vociStorico('Assegnazione', o.nome, '', etichettaPosto(t.c, t.l), oid) };
+        await aggiorna(path); audit('ASSEGNAZIONE LETTO', o, `Assegnato il letto ${etichettaPosto(t.c, t.l)}`);
+        chiudiModal(); toast('Letto assegnato.');
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+async function sposta(daLid, aLid) {
+    if (!aLid) return toast('Scegli il letto di destinazione.');
+    const da = trovaLetto(daLid), a = trovaLetto(aLid), cur = occ[daLid]; if (!da || !a || !cur) return;
+    const o = ospiteById(cur.ospite_id);
+    try {
+        if ((await fbDb.ref(`${NODO}/occupazioni/${aLid}`).once('value')).val()) { alert('Il letto di destinazione è stato appena occupato.'); return; }
+        const p = prenDelLetto(aLid); if (p && !confirm(`Il letto di destinazione è prenotato per ${p.nominativo}. Spostare comunque?`)) return;
+        const path = { [`occupazioni/${daLid}`]: null, [`occupazioni/${aLid}`]: { letto_id: aLid, camera_id: a.c.id, ospite_id: String(cur.ospite_id), dal: oggiISO(), assegnato_da: operatore().nome, assegnato_il: new Date().toISOString() },
+            ...vociStorico('Spostamento', o ? o.nome : '', etichettaPosto(da.c, da.l), etichettaPosto(a.c, a.l), cur.ospite_id) };
+        await aggiorna(path); audit('SPOSTAMENTO LETTO', o, `Spostato da ${etichettaPosto(da.c, da.l)} a ${etichettaPosto(a.c, a.l)}`);
+        chiudiModal(); toast('Ospite spostato.');
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+async function libera(lid, motivo) {
+    const t = trovaLetto(lid), cur = occ[lid]; if (!cur) return; const o = ospiteById(cur.ospite_id);
+    try {
+        await aggiorna({ [`occupazioni/${lid}`]: null, ...vociStorico('Letto liberato: ' + motivo, o ? o.nome : '', t ? etichettaPosto(t.c, t.l) : lid, '', cur.ospite_id) });
+        audit('LETTO LIBERATO', o, `Liberato ${t ? etichettaPosto(t.c, t.l) : lid} (${motivo})`); chiudiModal(); toast('Letto liberato.');
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+async function setFuoriServizio(cid, lid, val, motivo) {
+    if (val && occ[lid]) return alert('Il letto è occupato: liberalo prima.');
+    const t = trovaLetto(lid);
+    try {
+        await aggiorna({ [`camere/${cid}/letti/${lid}/fuori_servizio`]: !!val, [`camere/${cid}/letti/${lid}/motivo_fs`]: val ? motivo : '', ...vociStorico(val ? 'Letto fuori servizio' : 'Letto rimesso in servizio', motivo || '', t ? etichettaPosto(t.c, t.l) : '', '') });
+        audit(val ? 'LETTO FUORI SERVIZIO' : 'LETTO IN SERVIZIO', null, `${t ? etichettaPosto(t.c, t.l) : lid}${motivo ? ': ' + motivo : ''}`); chiudiModal(); toast('Fatto.');
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+
+/* ---------- prenotazioni ---------- */
+function renderPren() {
+    const solo = $('filtroPren').value === 'attive';
+    const l = pren.filter(p => !solo || p.stato === 'attiva').sort((a, b) => (a.stato === 'attiva' ? 0 : 1) - (b.stato === 'attiva' ? 0 : 1) || String(a.data_ingresso_prevista).localeCompare(String(b.data_ingresso_prevista)));
+    $('prenVuoto').classList.toggle('hidden', l.length > 0);
+    $('tbPren').innerHTML = l.map(p => {
+        const t = p.letto_id ? trovaLetto(p.letto_id) : null; const g = p.scadenza ? giorniA(p.scadenza) : null;
+        const sc = p.stato === 'attiva' && g !== null ? (g < 0 ? `<span class="pill">scaduta da ${-g} gg</span>` : g <= 5 ? `<span class="pill pr">scade tra ${g} gg</span>` : '') : '';
+        return `<tr><td><b>${esc(p.nominativo)}</b>${p.referente ? `<br><small>Rif.: ${esc(p.referente)}</small>` : ''}${p.telefono ? `<br><small>Tel. ${esc(p.telefono)}</small>` : ''}</td>
+          <td>${fData(p.data_ingresso_prevista)}</td><td>${t ? esc(etichettaPosto(t.c, t.l)) : '<small>da definire</small>'}<br><small>${p.tipo_posto === 'PRONTA_ACCOGLIENZA' ? 'pronta accoglienza' : 'ordinario'}</small></td>
+          <td>${p.caparra_importo ? `€ ${esc(p.caparra_importo)}` : '-'}${p.caparra_data ? ` · versata il ${fData(p.caparra_data)}` : ''}<br>${p.scadenza ? `scadenza ${fData(p.scadenza)} ` : ''}${sc}</td>
+          <td><span class="stato ${esc(p.stato)}">${p.stato === 'attiva' ? 'Attiva' : p.stato === 'entrata' ? 'Ospite entrato' : p.stato === 'annullata' ? 'Annullata' : esc(p.stato)}</span>${p.motivo_chiusura ? `<br><small>${esc(p.motivo_chiusura)}</small>` : ''}</td>
+          <td style="white-space:nowrap">${p.stato === 'attiva' ? `<button class="btn sm pri" onclick="modalConverti('${esc(p.id)}')">✅ Arrivato</button> <button class="btn sm" onclick="formPrenotazione('${esc(p.id)}')">✏️</button> <button class="btn sm ko" onclick="chiudiPrenotazione('${esc(p.id)}','annullata')">Annulla</button>` : `<button class="btn sm ko" onclick="eliminaPrenotazione('${esc(p.id)}')">🗑️</button>`}</td></tr>`;
+    }).join('');
+}
+function formPrenotazione(id, lettoPre) {
+    const p = id ? pren.find(x => String(x.id) === String(id)) : null; const v = p || { tipo_posto: 'ORDINARIO', letto_id: lettoPre || '', data_ingresso_prevista: oggiISO(), caparra_data: '', scadenza: '' };
+    const letti = tuttiLetti().filter(({ c, l }) => { const s = statoLetto(c, l); return (s.t === 'lib') || (p && String(l.id) === String(p.letto_id)) || (lettoPre && String(l.id) === String(lettoPre)); });
+    apriModal(`<h2>${p ? 'Modifica' : 'Nuova'} prenotazione</h2>
+      <label class="l">Nominativo (cognome e nome) *</label><input class="in" id="pr_nome" value="${esc(v.nominativo || '')}">
+      <div class="grid2"><div><label class="l">Telefono</label><input class="in" id="pr_tel" inputmode="tel" value="${esc(v.telefono || '')}"></div><div><label class="l">Persona di riferimento</label><input class="in" id="pr_ref" value="${esc(v.referente || '')}"></div></div>
+      <div class="grid2"><div><label class="l">Ingresso previsto *</label><input class="in" type="date" id="pr_ingresso" value="${esc(v.data_ingresso_prevista || '')}"></div>
+      <div><label class="l">Tipo di posto</label><select class="in" id="pr_tp"><option value="ORDINARIO" ${v.tipo_posto !== 'PRONTA_ACCOGLIENZA' ? 'selected' : ''}>Ordinario</option><option value="PRONTA_ACCOGLIENZA" ${v.tipo_posto === 'PRONTA_ACCOGLIENZA' ? 'selected' : ''}>Pronta accoglienza</option></select></div></div>
+      <label class="l">Letto da riservare</label><select class="in" id="pr_letto"><option value="">— da definire —</option>${letti.map(({ c, l }) => `<option value="${esc(l.id)}" ${String(v.letto_id) === String(l.id) ? 'selected' : ''}>${esc(etichettaPosto(c, l))}</option>`).join('')}</select>
+      <div class="grid3"><div><label class="l">Caparra (€)</label><input class="in" id="pr_cap" inputmode="decimal" value="${esc(v.caparra_importo || '')}"></div>
+      <div><label class="l">Data versamento</label><input class="in" type="date" id="pr_capdata" value="${esc(v.caparra_data || '')}" onchange="if(this.value && !$('pr_scad').dataset.manuale){$('pr_scad').value=piuGiorni(this.value,30)}"></div>
+      <div><label class="l">Scadenza prenotazione</label><input class="in" type="date" id="pr_scad" value="${esc(v.scadenza || '')}" oninput="this.dataset.manuale=1"></div></div>
+      <label class="l">Note</label><input class="in" id="pr_note" value="${esc(v.note || '')}">
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="salvaPrenotazione('${esc(id || '')}')">💾 Salva</button><button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+async function salvaPrenotazione(id) {
+    const nome = $('pr_nome').value.trim(), ing = $('pr_ingresso').value;
+    if (!nome || !ing) return alert('Indica il nominativo e la data di ingresso prevista.');
+    const letto = $('pr_letto').value; const t = letto ? trovaLetto(letto) : null;
+    const vecchia = id ? pren.find(x => String(x.id) === String(id)) : null;
+    const rec = Object.assign({}, vecchia || {}, { id: id || nuovoId(), nominativo: nome, telefono: $('pr_tel').value.trim(), referente: $('pr_ref').value.trim(), data_ingresso_prevista: ing, tipo_posto: $('pr_tp').value,
+        letto_id: letto || '', camera_id: t ? t.c.id : '', caparra_importo: $('pr_cap').value.trim(), caparra_data: $('pr_capdata').value, scadenza: $('pr_scad').value, note: $('pr_note').value.trim(),
+        stato: vecchia ? vecchia.stato : 'attiva', aggiornato_il: new Date().toISOString(), aggiornato_da: operatore().nome });
+    if (!vecchia) { rec.creato_il = rec.aggiornato_il; rec.creato_da = rec.aggiornato_da; }
+    try {
+        await aggiorna({ [`prenotazioni/${rec.id}`]: JSON.parse(JSON.stringify(rec)), ...(vecchia ? {} : vociStorico('Prenotazione', nome, '', t ? etichettaPosto(t.c, t.l) : 'letto da definire', '')) });
+        audit(vecchia ? 'MODIFICA PRENOTAZIONE' : 'NUOVA PRENOTAZIONE', { nome }, `Prenotazione ${nome}, ingresso previsto ${fData(ing)}${t ? ', ' + etichettaPosto(t.c, t.l) : ''}`);
+        chiudiModal(); toast('Prenotazione salvata.');
+    } catch (e) { alert('Salvataggio non riuscito: ' + (e.message || e)); }
+}
+async function chiudiPrenotazione(id, stato, motivo) {
+    const p = pren.find(x => String(x.id) === String(id)); if (!p) return;
+    if (stato === 'annullata') { motivo = prompt('Motivo dell\'annullamento (facoltativo):', '') ; if (motivo === null) return; }
+    try {
+        await aggiorna({ [`prenotazioni/${id}/stato`]: stato, [`prenotazioni/${id}/motivo_chiusura`]: motivo || '', [`prenotazioni/${id}/chiusa_il`]: new Date().toISOString(), ...vociStorico('Prenotazione ' + (stato === 'annullata' ? 'annullata' : 'chiusa'), p.nominativo, '', '', '') });
+        audit('PRENOTAZIONE ' + stato.toUpperCase(), { nome: p.nominativo }, `Prenotazione ${p.nominativo} ${stato}${motivo ? ' (' + motivo + ')' : ''}`); chiudiModal(); toast('Prenotazione aggiornata.');
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+async function eliminaPrenotazione(id) {
+    const p = pren.find(x => String(x.id) === String(id)); if (!p || !confirm(`Eliminare la prenotazione di ${p.nominativo}?`)) return;
+    try { await fbDb.ref('gestionale_db/archivio_eliminati/posti_prenotazione_' + id).set({ tabella: 'posti_prenotazione', id_originale: id, eliminato_il: new Date().toISOString(), eliminato_da: operatore().nome, dati: JSON.parse(JSON.stringify(p)) });
+        await aggiorna({ [`prenotazioni/${id}`]: null }); audit('ELIMINAZIONE PRENOTAZIONE', { nome: p.nominativo }, `Eliminata la prenotazione di ${p.nominativo}`); } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+function modalConverti(id) {
+    const p = pren.find(x => String(x.id) === String(id)); if (!p) return;
+    const t = p.letto_id ? trovaLetto(p.letto_id) : null;
+    const letti = tuttiLetti().filter(({ c, l }) => { const s = statoLetto(c, l); return s.t === 'lib' || (s.t === 'pren' && s.p.id === p.id); });
+    apriModal(`<h2>${esc(p.nominativo)} è arrivato</h2>
+      <p style="font-size:14px">Prima registra l'ospite in <a href="anagrafica_ospiti.html" target="_blank">Anagrafica ↗</a> (se non l'hai già fatto), poi scegli qui la sua scheda: il letto prenotato viene assegnato e la prenotazione si chiude.</p>
+      <label class="l">Ospite in anagrafica (presente, senza letto)</label><select class="in" id="cv_osp"><option value="">— scegli —</option>${optOspitiSenzaLetto()}</select>
+      <label class="l">Letto</label><select class="in" id="cv_letto">${letti.map(({ c, l }) => `<option value="${esc(l.id)}" ${t && String(t.l.id) === String(l.id) ? 'selected' : ''}>${esc(etichettaPosto(c, l))}</option>`).join('')}</select>
+      <label class="l">Dal giorno</label><input class="in" type="date" id="cv_dal" value="${oggiISO()}">
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="converti('${esc(p.id)}')">✅ Conferma ingresso</button><button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+async function converti(id) {
+    const p = pren.find(x => String(x.id) === String(id)); const oid = $('cv_osp').value, lid = $('cv_letto').value, dal = $('cv_dal').value || oggiISO();
+    if (!oid || !lid) return alert('Scegli l\'ospite (dall\'anagrafica) e il letto.');
+    const t = trovaLetto(lid), o = ospiteById(oid); if (!p || !t || !o) return;
+    try {
+        if ((await fbDb.ref(`${NODO}/occupazioni/${lid}`).once('value')).val()) return alert('Il letto è stato appena occupato.');
+        await aggiorna({ [`occupazioni/${lid}`]: { letto_id: lid, camera_id: t.c.id, ospite_id: String(oid), dal, assegnato_da: operatore().nome, assegnato_il: new Date().toISOString() },
+            [`prenotazioni/${id}/stato`]: 'entrata', [`prenotazioni/${id}/ospite_id`]: String(oid), [`prenotazioni/${id}/chiusa_il`]: new Date().toISOString(), ...vociStorico('Ingresso da prenotazione', o.nome, '', etichettaPosto(t.c, t.l), oid) });
+        audit('INGRESSO DA PRENOTAZIONE', o, `Ingresso di ${o.nome} da prenotazione, letto ${etichettaPosto(t.c, t.l)}`);
+        apriModal(`<h2>✅ Ingresso registrato</h2><p>${esc(o.nome)} è in ${esc(etichettaPosto(t.c, t.l))}.</p><p><a class="btn pri" href="condizioni_ingresso.html?ospite=${encodeURIComponent(o.id)}" target="_blank">📄 Compila le condizioni di ingresso</a> <button class="btn" onclick="chiudiModal()">Chiudi</button></p>`);
+    } catch (e) { alert('Operazione non riuscita: ' + (e.message || e)); }
+}
+
+/* ---------- storico ---------- */
+function renderStorico() {
+    const q = ($('cercaStorico').value || '').toLowerCase().trim();
+    const l = storico.filter(s => !q || String(s.nome).toLowerCase().includes(q)).slice(0, 300);
+    $('tbStorico').innerHTML = l.map(s => `<tr><td>${new Date(s.quando).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(s.evento)}</td><td>${esc(s.nome)}</td><td>${esc(s.da)}</td><td>${esc(s.a)}</td><td>${esc(s.operatore)}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--tenue)">Nessun evento.</td></tr>';
+}
+
+/* ---------- configurazione camere ---------- */
+function renderConf() {
+    const ok = puoConfigurare(); $('confBloccata').classList.toggle('hidden', ok); $('confCorpo').classList.toggle('hidden', !ok); if (!ok) return;
+    $('elencoConf').innerHTML = camere.map(c => {
+        const letti = lettiDi(c);
+        return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(c.nome)}</b> <span>${c.piano ? esc(c.piano) + ' · ' : ''}${letti.length} letti</span>
+          <span><button class="btn sm" onclick="modificaCamera('${esc(c.id)}')">✏️ Modifica</button> <button class="btn sm" onclick="aggiungiLetto('${esc(c.id)}')">➕ Letto</button> <button class="btn sm ko" onclick="eliminaCamera('${esc(c.id)}')">🗑️</button></span></div>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${letti.map(l => `<span class="btn sm" style="cursor:default">${esc(l.etichetta)}${l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? ' · pronta' : ''}${l.fuori_servizio ? ' · F.S.' : ''}
+            <a href="#" onclick="modificaLetto('${esc(c.id)}','${esc(l.id)}');return false;" title="Modifica">✏️</a> <a href="#" onclick="eliminaLetto('${esc(c.id)}','${esc(l.id)}');return false;" title="Elimina" style="color:var(--ko)">✖</a></span>`).join('')}</div></div>`;
+    }).join('') || '<p style="color:var(--tenue)">Nessuna camera: aggiungila qui sopra.</p>';
+}
+const lettoLibero = (lid) => !occ[lid] && !prenDelLetto(lid);
+async function scriviCamera(c, ev) { await aggiorna({ [`camere/${c.id}`]: JSON.parse(JSON.stringify(c)), ...(ev ? vociStorico(ev, c.nome, '', '', '') : {}) }); }
+function nuoviLetti(n, tp, base) { const o = {}; for (let i = 1; i <= n; i++) { const id = 'l' + nuovoId() + i; o[id] = { id, etichetta: 'Letto ' + (base ? base + i : i), tipo_posto: tp, fuori_servizio: false }; } return o; }
+async function creaCamera() {
+    if (!puoConfigurare()) return; const nome = $('nc_nome').value.trim(); if (!nome) return alert('Indica il nome della camera.');
+    if (camere.some(c => c.nome.toLowerCase() === nome.toLowerCase())) return alert('Esiste già una camera con questo nome.');
+    const c = { id: nuovoId(), nome, piano: $('nc_piano').value.trim(), note: $('nc_note').value.trim(), ordine: camere.length + 1, letti: nuoviLetti(parseInt($('nc_n').value), $('nc_tp').value) };
+    try { await scriviCamera(c, 'Camera creata'); audit('CAMERA CREATA', null, `Creata ${nome} con ${$('nc_n').value} letti`); ['nc_nome', 'nc_piano', 'nc_note'].forEach(i => $(i).value = ''); toast('Camera aggiunta.'); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+async function generaCamere() {
+    if (!puoConfigurare()) return; const pref = $('g_pref').value, da = parseInt($('g_da').value) || 1, n = Math.min(30, parseInt($('g_n').value) || 0), nl = parseInt($('g_letti').value), tp = $('g_tp').value;
+    if (!n) return; const nomi = []; for (let i = 0; i < n; i++) nomi.push(pref + (da + i));
+    const dup = nomi.filter(x => camere.some(c => c.nome.toLowerCase() === x.toLowerCase())); if (dup.length) return alert('Esistono già: ' + dup.join(', '));
+    if (!confirm(`Creare ${n} camere (${nomi[0]} … ${nomi[n - 1]}) con ${nl} letti ciascuna?`)) return;
+    const p = {}; nomi.forEach((nome, i) => { const c = { id: nuovoId() + i, nome, piano: '', note: '', ordine: camere.length + i + 1, letti: nuoviLetti(nl, tp) }; p[`camere/${c.id}`] = JSON.parse(JSON.stringify(c)); });
+    try { await aggiorna(p); audit('CAMERE CREATE', null, `Create ${n} camere da ${nomi[0]} a ${nomi[n - 1]} (${nl} letti)`); toast('Camere create.'); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+function modificaCamera(cid) {
+    const c = camere.find(x => x.id === cid); if (!c) return;
+    apriModal(`<h2>Modifica camera</h2><label class="l">Nome</label><input class="in" id="mc_nome" value="${esc(c.nome)}"><label class="l">Piano</label><input class="in" id="mc_piano" value="${esc(c.piano || '')}"><label class="l">Note</label><input class="in" id="mc_note" value="${esc(c.note || '')}">
+      <label class="l">Ordine di visualizzazione</label><input class="in" type="number" id="mc_ord" value="${c.ordine || 0}">
+      <p><button class="btn pri" onclick="salvaCamera('${esc(cid)}')">Salva</button> <button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+async function salvaCamera(cid) {
+    const c = camere.find(x => x.id === cid); const nome = $('mc_nome').value.trim(); if (!nome) return;
+    if (camere.some(x => x.id !== cid && x.nome.toLowerCase() === nome.toLowerCase())) return alert('Esiste già una camera con questo nome.');
+    try { await aggiorna({ [`camere/${cid}/nome`]: nome, [`camere/${cid}/piano`]: $('mc_piano').value.trim(), [`camere/${cid}/note`]: $('mc_note').value.trim(), [`camere/${cid}/ordine`]: parseInt($('mc_ord').value) || 0 }); audit('CAMERA MODIFICATA', null, `Modificata ${c.nome} → ${nome}`); chiudiModal(); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+async function aggiungiLetto(cid) {
+    const c = camere.find(x => x.id === cid); const n = arr(c.letti).length + 1; const id = 'l' + nuovoId();
+    const tp = (lettiDi(c)[0] || {}).tipo_posto || 'ORDINARIO';
+    try { await aggiorna({ [`camere/${cid}/letti/${id}`]: { id, etichetta: 'Letto ' + n, tipo_posto: tp, fuori_servizio: false } }); audit('LETTO AGGIUNTO', null, `Aggiunto un letto a ${c.nome}`); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+function modificaLetto(cid, lid) {
+    const t = trovaLetto(lid); if (!t) return;
+    apriModal(`<h2>${esc(t.c.nome)} · ${esc(t.l.etichetta)}</h2><label class="l">Etichetta</label><input class="in" id="ml_et" value="${esc(t.l.etichetta)}">
+      <label class="l">Tipo di posto</label><select class="in" id="ml_tp"><option value="ORDINARIO" ${t.l.tipo_posto !== 'PRONTA_ACCOGLIENZA' ? 'selected' : ''}>Ordinario</option><option value="PRONTA_ACCOGLIENZA" ${t.l.tipo_posto === 'PRONTA_ACCOGLIENZA' ? 'selected' : ''}>Pronta accoglienza</option></select>
+      <p><button class="btn pri" onclick="salvaLetto('${esc(cid)}','${esc(lid)}')">Salva</button> <button class="btn" onclick="chiudiModal()">Annulla</button></p>`);
+}
+async function salvaLetto(cid, lid) {
+    const et = $('ml_et').value.trim(); if (!et) return;
+    try { await aggiorna({ [`camere/${cid}/letti/${lid}/etichetta`]: et, [`camere/${cid}/letti/${lid}/tipo_posto`]: $('ml_tp').value }); audit('LETTO MODIFICATO', null, `Modificato il letto ${et}`); chiudiModal(); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+async function eliminaLetto(cid, lid) {
+    const t = trovaLetto(lid); if (!t) return;
+    if (!lettoLibero(lid)) return alert('Il letto è occupato o prenotato: liberalo prima.');
+    if (!confirm(`Eliminare ${etichettaPosto(t.c, t.l)}?`)) return;
+    try { await aggiorna({ [`camere/${cid}/letti/${lid}`]: null }); audit('LETTO ELIMINATO', null, `Eliminato ${etichettaPosto(t.c, t.l)}`); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+async function eliminaCamera(cid) {
+    const c = camere.find(x => x.id === cid); if (!c) return;
+    if (arr(c.letti).some(l => !lettoLibero(l.id))) return alert('Nella camera ci sono letti occupati o prenotati: liberali prima.');
+    if (!confirm(`Eliminare ${c.nome} e i suoi ${arr(c.letti).length} letti? Lo storico resta.`)) return;
+    try { await fbDb.ref('gestionale_db/archivio_eliminati/posti_camera_' + cid).set({ tabella: 'posti_camera', id_originale: cid, eliminato_il: new Date().toISOString(), eliminato_da: operatore().nome, dati: JSON.parse(JSON.stringify(c)) });
+        await aggiorna({ [`camere/${cid}`]: null, ...vociStorico('Camera eliminata', c.nome, '', '', '') }); audit('CAMERA ELIMINATA', null, `Eliminata ${c.nome}`); } catch (e) { alert('Non riuscito: ' + (e.message || e)); }
+}
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>
