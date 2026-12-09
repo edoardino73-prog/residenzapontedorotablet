@@ -1,0 +1,37 @@
+{
+  "id": "./index.html?app=animatore",
+  "name": "Ponte D'Oro Animazione",
+  "short_name": "PD Animazione",
+  "description": "App dell'animatore della Residenza Ponte D'Oro: attività, foto per le famiglie, uscite, card ospiti e turni, dal proprio telefono.",
+  "lang": "it",
+  "start_url": "./index.html?app=animatore",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf2f8",
+  "theme_color": "#be185d",
+  "icons": [
+    {
+      "src": "icone/animatore-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/animatore-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/animatore-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone/animatore-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

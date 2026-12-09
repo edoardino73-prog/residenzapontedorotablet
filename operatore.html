@@ -102,7 +102,7 @@
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const bI = document.getElementById('bInstalla'), nota = document.getElementById('notaInstalla');
     let prompt = null;
-    try { localStorage.setItem('pd_app_operatore', '1'); } catch (e) { }
+    try { localStorage.setItem('pd_app_operatore', '1'); localStorage.setItem('pd_app_modo', 'operatore'); } catch (e) { }
     if (standalone) { location.replace('index.html?app=operatore'); }
     if (iOS) { document.getElementById('cardIphone').style.display = 'block'; bI.style.display = 'none'; nota.textContent = 'Su iPhone l\'app si installa da Safari: segui i tre passi qui sotto.'; }
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; bI.disabled = false; });
