@@ -10,10 +10,11 @@
         oss: {
             nome: 'OSS',
             /* elenco concordato con la struttura (19/11/2026); alcune sezioni con limitazioni: vedi LIMITI */
+            /* 09/12/2026: aggiunto tutto l'HACCP; posti letto e trasporti modificabili */
             TILE: ['tile-ospiti', 'tile-posti', 'tile-cadute', 'tile-consegne', 'tile-consarg', 'tile-terapia', 'tile-uscite', 'tile-guardaroba', 'tile-animazione',
-                'tile-parametri', 'tile-glicemia', 'tile-trasporti', 'tile-aree', 'tile-pulizie'],
+                'tile-parametri', 'tile-glicemia', 'tile-trasporti'].concat(HACCP),
             PAGINE: ['index.html', 'turni.html', 'elenco_ospiti.html', 'posti_letto.html', 'glicemia.html'],
-            LIMITI: ['card_senza_dimissioni', 'letti_sola_lettura', 'trasporti_sola_lettura']
+            LIMITI: ['card_senza_dimissioni']
         },
         cucina: { nome: 'Cucina', TILE: HACCP.concat(['tile-privacy']), PAGINE: ['index.html', 'turni.html', 'privacy_segnalazione.html'] },
         animatore: { nome: 'Animazione', TILE: ['tile-animazione', 'tile-uscite', 'tile-ospiti', 'tile-cadute', 'tile-privacy'], PAGINE: ['index.html', 'elenco_ospiti.html', 'turni.html', 'privacy_segnalazione.html'] }
