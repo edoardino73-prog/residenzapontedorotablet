@@ -1,0 +1,37 @@
+{
+  "id": "./index.html?app=cucina",
+  "name": "Ponte D'Oro Cucina",
+  "short_name": "PD Cucina",
+  "description": "App della cucina della Residenza Ponte D'Oro: registri HACCP, pulizie e sanificazione e turni, dal proprio telefono.",
+  "lang": "it",
+  "start_url": "./index.html?app=cucina",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7ed",
+  "theme_color": "#c2410c",
+  "icons": [
+    {
+      "src": "icone/cucina-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/cucina-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/cucina-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone/cucina-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

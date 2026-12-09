@@ -292,8 +292,8 @@
         body.app-op #dashNavGrid .dash-nav-item { min-height: 118px; justify-content: center; }
         body.app-op #dashNavGrid .dash-nav-icon { font-size: 44px; }
         body.app-op #dashNavGrid .dash-nav-label { font-size: 17px; }
-        body.app-op #tile-turni { order: 1; } body.app-op #tile-ospiti { order: 2; } body.app-op #tile-consarg { order: 3; } body.app-op #tile-uscite { order: 4; }
-        body.app-op #tile-parametri { order: 5; } body.app-op #tile-glicemia { order: 6; } body.app-op #tile-consegne { order: 7; grid-column: span 2; }
+        body.app-op #tile-turni { order: 1; grid-column: span 2; } body.app-op #tile-ospiti { order: 2; } body.app-op #tile-consarg { order: 3; } body.app-op #tile-uscite { order: 4; }
+        body.app-op #tile-parametri { order: 5; } body.app-op #tile-glicemia { order: 6; } body.app-op #tile-consegne { order: 7; }
         /* App Animazione sul telefono: Animazione, I miei turni, Card ospiti */
         body.app-anim #dashNavGrid > .dash-nav-item:not(#tile-animazione):not(#tile-turni):not(#tile-ospiti),
         body.app-anim #bannerTrasporti, body.app-anim #ws-dash > .card, body.app-anim .dash-hint { display: none !important; }
@@ -302,6 +302,16 @@
         body.app-anim #dashNavGrid .dash-nav-icon { font-size: 44px; }
         body.app-anim #dashNavGrid .dash-nav-label { font-size: 17px; }
         body.app-anim #tile-animazione { order: 1; grid-column: span 2; background: #fdf2f8 !important; } body.app-anim #tile-turni { order: 2; } body.app-anim #tile-ospiti { order: 3; }
+        /* App Cucina sul telefono: HACCP (temperature, sanificazione, pulizie, preparazione, merci, tracciabilità, pest control, sicurezza) e I miei turni */
+        body.app-cuc #dashNavGrid > .dash-nav-item:not(#tile-temp):not(#tile-aree):not(#tile-pulizie):not(#tile-prep):not(#tile-merci):not(#tile-tracc):not(#tile-pest):not(#tile-sicurezza):not(#tile-turni),
+        body.app-cuc #bannerCompleanni, body.app-cuc #bannerTrasporti, body.app-cuc #ws-dash > .card, body.app-cuc .dash-hint { display: none !important; }
+        body.app-cuc #dashNavGrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
+        body.app-cuc #dashNavGrid .dash-nav-item { min-height: 112px; justify-content: center; }
+        body.app-cuc #dashNavGrid .dash-nav-icon { font-size: 42px; }
+        body.app-cuc #dashNavGrid .dash-nav-label { font-size: 17px; }
+        body.app-cuc #tile-temp { order: 1; } body.app-cuc #tile-aree { order: 2; } body.app-cuc #tile-pulizie { order: 3; } body.app-cuc #tile-prep { order: 4; }
+        body.app-cuc #tile-merci { order: 5; } body.app-cuc #tile-tracc { order: 6; } body.app-cuc #tile-pest { order: 7; } body.app-cuc #tile-sicurezza { order: 8; }
+        body.app-cuc #tile-turni { order: 9; grid-column: span 2; }
     </style>
     <link rel="stylesheet" href="tablet_adatta.css">
     <style>
@@ -1008,14 +1018,14 @@
         const TITOLI_PAGINE = { 'presidi.html': 'Piano presidi', 'vaccinazioni.html': 'Vaccinazioni', 'terapia_farmacologica.html': 'Terapia', 'glicemia.html': 'Glicemia', 'elenco_ospiti.html': 'Card Ospiti', 'alloggiati_web.html': 'Alloggiati Web', 'anagrafica_ospiti.html': 'Anagrafica', 'condizioni_ingresso.html': "Condizioni d'ingresso", 'posti_letto.html': 'Posti letto', 'fascicolo_bina_pai.html': 'BINA / PAI', 'scadenzario.html': 'Scadenzario', 'conformita_rr16.html': 'Conformità', 'lettera_dimissioni.html': 'Lettera di uscita', 'privacy_segnalazione.html': 'Privacy' };
         /* App sul telefono: «operatore» (OSS) o «animatore». Il tipo arriva dall'indirizzo con cui si apre l'app (?app=...). */
         const APP_MODO = (() => { try {
-            const m = (location.search.match(/[?&]app=(operatore|animatore)/) || [])[1];
+            const m = (location.search.match(/[?&]app=(operatore|animatore|cucina)/) || [])[1];
             if (m) { localStorage.setItem('pd_app_operatore', '1'); localStorage.setItem('pd_app_modo', m); }
             if (localStorage.getItem('pd_app_operatore') !== '1' || !window.matchMedia('(max-width: 900px)').matches) return '';
-            return localStorage.getItem('pd_app_modo') === 'animatore' ? 'animatore' : 'operatore';
+            const md = localStorage.getItem('pd_app_modo'); return md === 'animatore' || md === 'cucina' ? md : 'operatore';
         } catch (e) { return ''; } })();
         const APP_OPERATORE = !!APP_MODO;
-        const TITOLO_BASE = APP_MODO === 'animatore' ? "Ponte D'Oro Animazione" : APP_OPERATORE ? "Ponte D'Oro" : "Ponte D'Oro Tablet";
-        if (APP_OPERATORE) { const bt = document.getElementById('brandTitolo'); if (bt) bt.innerText = TITOLO_BASE; document.body.classList.add(APP_MODO === 'animatore' ? 'app-anim' : 'app-op'); }
+        const TITOLO_BASE = APP_MODO === 'animatore' ? "Ponte D'Oro Animazione" : APP_MODO === 'cucina' ? "Ponte D'Oro Cucina" : APP_OPERATORE ? "Ponte D'Oro" : "Ponte D'Oro Tablet";
+        if (APP_OPERATORE) { const bt = document.getElementById('brandTitolo'); if (bt) bt.innerText = TITOLO_BASE; document.body.classList.add(APP_MODO === 'animatore' ? 'app-anim' : APP_MODO === 'cucina' ? 'app-cuc' : 'app-op'); }
         let pilaPagine = [];
         const NASCONDI_PAGINA = el => { el.style.display = 'none'; };
         /* Pagine già aperte restano pronte (nascoste) per riaprirle all'istante: fino a 6, le meno usate si chiudono.
