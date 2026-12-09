@@ -347,3 +347,10 @@ Anagrafica: nuovi campi *Informativa consegnata il / a* e consensi facoltativi *
 ## 08/12/2026 – Velocità
 - sw.js, VERSIONE 202612080300: pagine e script si aprono subito dalla memoria del tablet (prima aspettavano la rete a ogni apertura e cambio schermata). I dati arrivano sempre dal server.
 - A ogni nuova pubblicazione cambiare VERSIONE in sw.js, altrimenti i tablet continuano a usare i file vecchi; compare il pulsante «Nuova versione».
+
+## 08–09/12/2026
+- OSS: aggiunto tutto l'HACCP; posti letto e trasporti modificabili. Profilo animazione riconosce anche Animatrice/Educatrice.
+- HACCP: Temperature, Sanificazione e Pulizie bloccate dopo la prima registrazione del giorno; sblocco per modifica (con storico) o annullamento (con motivo).
+- Glicemia: unità di insulina somministrata.
+- App del telefono: OSS (I miei turni, Card ospiti, Consegne OSS, Uscite, Parametri, Glicemia, Consegne), Animazione (Animazione, I miei turni, Card ospiti), Cucina (HACCP completo e I miei turni).
+- /.well-known/assetlinks.json per l'APK Android.
