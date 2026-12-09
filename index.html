@@ -286,23 +286,22 @@
         .haccp-blocco .hb-azioni button { flex: 1; min-width: 140px; padding: 12px; border-radius: 8px; border: 1px solid currentColor; background: #fff; color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
         .haccp-blocco .hb-valori { margin-top: 6px; font-size: 14px; color: #334155; }
         /* App Operatore sul telefono (09/12/2026): Home ridotta alle 6 voci di lavoro delle OSS, grandi e in ordine */
-        body.app-op #dashNavGrid > .dash-nav-item:not(#tile-turni):not(#tile-consarg):not(#tile-uscite):not(#tile-parametri):not(#tile-glicemia):not(#tile-consegne),
+        body.app-op #dashNavGrid > .dash-nav-item:not(#tile-turni):not(#tile-ospiti):not(#tile-consarg):not(#tile-uscite):not(#tile-parametri):not(#tile-glicemia):not(#tile-consegne),
         body.app-op #bannerCompleanni, body.app-op #bannerTrasporti, body.app-op #ws-dash > .card, body.app-op .dash-hint { display: none !important; }
         body.app-op #dashNavGrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
         body.app-op #dashNavGrid .dash-nav-item { min-height: 118px; justify-content: center; }
         body.app-op #dashNavGrid .dash-nav-icon { font-size: 44px; }
         body.app-op #dashNavGrid .dash-nav-label { font-size: 17px; }
-        body.app-op #tile-turni { order: 1; } body.app-op #tile-consarg { order: 2; } body.app-op #tile-uscite { order: 3; }
-        body.app-op #tile-parametri { order: 4; } body.app-op #tile-glicemia { order: 5; } body.app-op #tile-consegne { order: 6; }
-        /* App Animazione sul telefono: Animazione, I miei turni, Card ospiti, Uscite, Infortuni */
-        body.app-anim #dashNavGrid > .dash-nav-item:not(#tile-animazione):not(#tile-turni):not(#tile-ospiti):not(#tile-uscite):not(#tile-cadute),
+        body.app-op #tile-turni { order: 1; } body.app-op #tile-ospiti { order: 2; } body.app-op #tile-consarg { order: 3; } body.app-op #tile-uscite { order: 4; }
+        body.app-op #tile-parametri { order: 5; } body.app-op #tile-glicemia { order: 6; } body.app-op #tile-consegne { order: 7; grid-column: span 2; }
+        /* App Animazione sul telefono: Animazione, I miei turni, Card ospiti */
+        body.app-anim #dashNavGrid > .dash-nav-item:not(#tile-animazione):not(#tile-turni):not(#tile-ospiti),
         body.app-anim #bannerTrasporti, body.app-anim #ws-dash > .card, body.app-anim .dash-hint { display: none !important; }
         body.app-anim #dashNavGrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
         body.app-anim #dashNavGrid .dash-nav-item { min-height: 118px; justify-content: center; }
         body.app-anim #dashNavGrid .dash-nav-icon { font-size: 44px; }
         body.app-anim #dashNavGrid .dash-nav-label { font-size: 17px; }
         body.app-anim #tile-animazione { order: 1; grid-column: span 2; background: #fdf2f8 !important; } body.app-anim #tile-turni { order: 2; } body.app-anim #tile-ospiti { order: 3; }
-        body.app-anim #tile-uscite { order: 4; } body.app-anim #tile-cadute { order: 5; }
     </style>
     <link rel="stylesheet" href="tablet_adatta.css">
     <style>
