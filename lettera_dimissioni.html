@@ -208,7 +208,7 @@
             /* dati clinici dal gestionale */
             const pars = lista(root.parametri).filter(p => String(p.ospite_id) === String(o.id)).sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))));
             const p = pars[0];
-            const glic = lista(root.glicemie).filter(g => String(g.ospite_id) === String(o.id) && !g.annullata).sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))))[0];
+            const glic = lista(root.glicemie).filter(g => String(g.ospite_id) === String(o.id) && !g.annullata && g.valore != null && g.valore !== '').sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))))[0];
             const bina = lista(root.bina).filter(b => String(b.ospite_id) === String(o.id) && !b.sostituita_da).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))[0];
             const d = (o.dieta && typeof o.dieta === 'object') ? o.dieta : { tipo: o.dieta || '' };
             const allergie = d.allergie || o.allergie || '';

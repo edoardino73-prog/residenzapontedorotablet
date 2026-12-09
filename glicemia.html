@@ -110,6 +110,17 @@
         .gr-kp button { height: 58px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 24px; font-weight: 700; color: var(--testo); cursor: pointer; }
         .gr-kp button:active { transform: scale(.96); background: #e2e8f0; }
         .gr-kp .canc { grid-column: span 3; height: 46px; font-size: 16px; }
+        /* insulina (09/12/2026) */
+        .gr-ins { margin-top: 14px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 12px; padding: 12px; }
+        .gr-ins .gr-tit { color: #1e40af; }
+        .ins-gruppo { margin-top: 10px; }
+        .ins-lbl { font-size: 14px; font-weight: 700; color: #1e3a8a; margin-bottom: 6px; }
+        .ins-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .ins-chips button { border: 2px solid #bfdbfe; background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 14px; font-weight: 600; color: #1e293b; cursor: pointer; }
+        .ins-chips button.sel { border-color: #2563eb; background: #2563eb; color: #fff; }
+        .ins-unita { display: flex; align-items: center; gap: 8px; } .ins-unita input { width: 120px; font-size: 20px; font-weight: 700; text-align: center; } .ins-unita span { font-size: 15px; color: #1e3a8a; font-weight: 600; }
+        .ins-ult { font-size: 12px; color: var(--tenue); margin-top: 4px; }
+        .ins { display: inline-block; background: #dbeafe; color: #1e40af; border-radius: 6px; padding: 1px 6px; font-size: 12px; font-weight: 700; margin: 2px; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -134,7 +145,14 @@
                 <div class="gr-tile" id="grTile"></div>
                 <div class="gr-leg">🟢 70–180 nella norma · 🟡 181–250 alta · 🔴 sotto 70 o sopra 250</div>
                 <label style="margin-top:12px;">📝 Note</label><input type="text" id="gNote" placeholder="es. ripetuta, avvisato il medico…">
-                <button class="btn btn-pri gr-reg" id="bRegistra">💾 Registra glicemia</button>
+                <div class="gr-ins">
+                    <div class="gr-tit">💉 Insulina somministrata <span style="font-weight:500;">(solo se fatta · si può registrare anche senza glicemia)</span></div>
+                    <div class="ins-gruppo"><div class="ins-lbl">⚡ Rapida / ultrarapida (ai pasti)</div><div class="ins-chips" id="insRapida"></div>
+                        <div class="ins-unita"><input type="number" id="insRapidaU" inputmode="decimal" step="0.5" min="0.5" max="100" placeholder="0"><span>unità</span></div><div class="ins-ult" id="insRapidaUlt"></div></div>
+                    <div class="ins-gruppo"><div class="ins-lbl">🕰️ Rilascio prolungato (basale)</div><div class="ins-chips" id="insLenta"></div>
+                        <div class="ins-unita"><input type="number" id="insLentaU" inputmode="decimal" step="0.5" min="0.5" max="100" placeholder="0"><span>unità</span></div><div class="ins-ult" id="insLentaUlt"></div></div>
+                </div>
+                <button class="btn btn-pri gr-reg" id="bRegistra">💾 Registra</button>
             </div>
             <div class="gr-kp" id="grKp"></div>
         </div>
@@ -206,6 +224,14 @@ AuthCore.proteggi();
     const isoData = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     const fData = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || ''); };
     const fascia = v => v < 70 ? 'ipo' : v > 250 ? 'iper' : v > 180 ? 'att' : 'ok';
+    /* una registrazione può avere solo l'insulina (senza glicemia) */
+    const haValore = r => r && r.valore !== undefined && r.valore !== null && r.valore !== '' && isFinite(+r.valore);
+    const insTesto = r => (r && Array.isArray(r.insulina) ? r.insulina : []).map(i => `${i.nome} ${String(i.unita).replace('.', ',')} U`).join(' + ');
+    const insHtml = r => (r && Array.isArray(r.insulina) ? r.insulina : []).map(i => `<span class="ins" title="${E(i.tipo === 'rapida' ? 'Rapida' : 'Rilascio prolungato')}">💉 ${E(String(i.nome).replace(/ \(.*\)$/, ''))} ${E(String(i.unita).replace('.', ','))}U</span>`).join('');
+    const INSULINE = {
+        rapida: ['Humalog (lispro)', 'Lyumjev (lispro)', 'NovoRapid (aspart)', 'Fiasp (aspart)', 'Apidra (glulisina)', 'Actrapid (umana regolare)', 'Humulin R (umana regolare)', 'Insuman Rapid (umana regolare)'],
+        prolungata: ['Lantus (glargine 100)', 'Abasaglar (glargine 100)', 'Toujeo (glargine 300)', 'Levemir (detemir)', 'Tresiba (degludec)', 'Humulin I (NPH)', 'Insulatard (NPH)']
+    };
     const operatore = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null') || {}; } catch (e) { return {}; } };
     const nomeOp = o => ((o.nome || '') + ' ' + (o.cognome || '')).trim();
     const gestione = () => !!(window.AuthCore && AuthCore.eGestione && AuthCore.eGestione(operatore().incarico || ''));
@@ -257,15 +283,18 @@ AuthCore.proteggi();
         $('tabStampaOsp').textContent = osp ? '— ' + osp.nome + ' · ' + p.etichetta : '';
         $('sottotitolo').textContent = osp ? '— ' + osp.nome + ' · ' + p.etichetta : '— seleziona un ospite';
         $('intestazioneStampa').innerHTML = osp ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #92400e;padding-bottom:6px;margin-bottom:8px;"><div><div style="font-size:16px;font-weight:800;">Residenza Ponte D'Oro – Monitoraggio glicemia (HGT)</div><div style="font-size:13px;">Ospite: <b>${E(osp.nome)}</b>${osp.dob ? ' · nato/a il ' + E(fData(osp.dob)) : ''}</div></div><div style="font-size:13px;text-align:right;">Periodo: <b>${E(p.etichetta)}</b><br>Stampato il ${new Date().toLocaleDateString('it-IT')}</div></div>` : '';
-        const tutte = righePeriodo(), valide = tutte.filter(r => !r.annullata && isFinite(+r.valore));
-        disegnaRiepilogo(valide); disegnaGrafico(valide, p); disegnaTabella(valide, p); disegnaElenco(tutte);
+        const tutte = righePeriodo(), valide = tutte.filter(r => !r.annullata && haValore(r));
+        disegnaRiepilogo(valide, tutte); disegnaGrafico(valide, p); disegnaTabella(valide, p, tutte); disegnaElenco(tutte);
     }
-    function disegnaRiepilogo(v) {
+    function disegnaRiepilogo(v, tutte) {
         if (!$('gOspite').value) { $('riepilogo').innerHTML = ''; return; }
+        const dosi = [].concat(...(tutte || []).filter(r => !r.annullata && Array.isArray(r.insulina)).map(r => r.insulina));
+        const tot = t => Math.round(dosi.filter(i => i.tipo === t).reduce((a, i) => a + (+i.unita || 0), 0) * 10) / 10;
         const n = v.length, val = v.map(r => +r.valore), media = n ? Math.round(val.reduce((a, b) => a + b, 0) / n) : '–';
         const k = (t, l, c) => `<div class="kpi"><b style="color:${c || 'inherit'}">${t}</b><span>${l}</span></div>`;
         $('riepilogo').innerHTML = k(n, 'misurazioni') + k(media, 'media mg/dl') + k(n ? Math.min(...val) : '–', 'minimo') + k(n ? Math.max(...val) : '–', 'massimo')
-            + k(val.filter(x => x < 70).length, 'sotto 70', '#dc2626') + k(val.filter(x => x > 180 && x <= 250).length, 'tra 181 e 250', '#9a3412') + k(val.filter(x => x > 250).length, 'sopra 250', '#dc2626');
+            + k(val.filter(x => x < 70).length, 'sotto 70', '#dc2626') + k(val.filter(x => x > 180 && x <= 250).length, 'tra 181 e 250', '#9a3412') + k(val.filter(x => x > 250).length, 'sopra 250', '#dc2626')
+            + (dosi.length ? k(String(tot('rapida')).replace('.', ',') + ' U', '💉 rapida nel periodo', '#1e40af') + k(String(tot('prolungata')).replace('.', ',') + ' U', '💉 basale nel periodo', '#1e40af') : '');
     }
     function disegnaGrafico(v, p) {
         const etich = v.map(r => fData(r.data).slice(0, 5) + ' ' + (r.ora || '')), dati = v.map(r => +r.valore);
@@ -284,14 +313,15 @@ AuthCore.proteggi();
         if (grafico) grafico.destroy();
         grafico = new Chart($('grafico').getContext('2d'), cfg);
     }
-    function disegnaTabella(v, p) {
+    function disegnaTabella(v, p, tutte) {
         if (!$('gOspite').value) { $('tabella').innerHTML = '<tr><td class="vuoto">Seleziona un ospite.</td></tr>'; return; }
         const perGiorno = {}; v.forEach(r => { const g = perGiorno[r.data] = perGiorno[r.data] || {}; (g[r.momento || momentoDaOra(r.ora)] = g[r.momento || momentoDaOra(r.ora)] || []).push(r); });
+        const insGiorno = {}; (tutte || []).filter(r => !r.annullata && Array.isArray(r.insulina) && r.insulina.length).forEach(r => { const g = insGiorno[r.data] = insGiorno[r.data] || {}; (g[r.momento || momentoDaOra(r.ora)] = g[r.momento || momentoDaOra(r.ora)] || []).push(r); });
         let h = '<thead><tr><th style="text-align:left">Giorno</th>' + MOMENTI.map(m => `<th>${MOM_BREVE[m.k]}</th>`).join('') + '<th>Media</th></tr></thead><tbody>';
         for (let d = new Date(p.da); d <= p.a; d.setDate(d.getDate() + 1)) {
             const k = isoData(d), g = perGiorno[k] || {}, tutte = [].concat(...Object.values(g)).map(r => +r.valore);
             h += `<tr class="${d.getDay() === 0 ? 'festivo' : ''}"><td class="giorno">${GG[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}</td>`
-                + MOMENTI.map(m => '<td>' + (g[m.k] || []).map(r => `<span class="v ${fascia(+r.valore)}" title="${E((r.operatore || '') + (r.note ? ' – ' + r.note : ''))}">${E(r.valore)}<small>${E(r.ora || '')}</small></span>`).join('') + '</td>').join('')
+                + MOMENTI.map(m => '<td>' + (g[m.k] || []).map(r => `<span class="v ${fascia(+r.valore)}" title="${E((r.operatore || '') + (r.note ? ' – ' + r.note : ''))}">${E(r.valore)}<small>${E(r.ora || '')}</small></span>`).join('') + ((insGiorno[k] || {})[m.k] || []).map(insHtml).join('') + '</td>').join('')
                 + `<td><b>${tutte.length ? Math.round(tutte.reduce((a, b) => a + b, 0) / tutte.length) : ''}</b></td></tr>`;
         }
         $('tabella').innerHTML = h + '</tbody>';
@@ -300,9 +330,9 @@ AuthCore.proteggi();
         if (!$('gOspite').value) { $('elenco').innerHTML = ''; return; }
         if (!t.length) { $('elenco').innerHTML = '<tr><td class="vuoto">Nessuna misurazione nel periodo.</td></tr>'; return; }
         const io = operatore();
-        $('elenco').innerHTML = '<thead><tr><th>Data e ora</th><th>Momento</th><th>Valore</th><th>Note</th><th>Operatore</th><th></th></tr></thead><tbody>' + t.slice().reverse().map(r => {
+        $('elenco').innerHTML = '<thead><tr><th>Data e ora</th><th>Momento</th><th>Valore</th><th>Insulina</th><th>Note</th><th>Operatore</th><th></th></tr></thead><tbody>' + t.slice().reverse().map(r => {
             const puo = !r.legacy && !r.annullata && (gestione() || String(r.operatore_id) === String(io.id));
-            return `<tr class="${r.annullata ? 'annullata' : ''}"><td>${fData(r.data)} ${E(r.ora || '')}</td><td>${E(MOM_BREVE[r.momento] || (r.legacy ? 'dal registro parametri' : ''))}</td><td><span class="v ${fascia(+r.valore)}">${E(r.valore)}</span></td><td>${E(r.note || '')}${r.annullata ? '<br><small>Annullata: ' + E(r.motivo_annullamento || '') + '</small>' : ''}</td><td>${E(r.operatore || '')}</td><td>${puo ? `<button class="btn btn-chiaro" data-annulla="${E(r.id)}" style="min-height:38px;padding:6px 10px;font-size:14px;">Annulla</button>` : ''}</td></tr>`;
+            return `<tr class="${r.annullata ? 'annullata' : ''}"><td>${fData(r.data)} ${E(r.ora || '')}</td><td>${E(MOM_BREVE[r.momento] || (r.legacy ? 'dal registro parametri' : ''))}</td><td>${haValore(r) ? `<span class="v ${fascia(+r.valore)}">${E(r.valore)}</span>` : '—'}</td><td>${insHtml(r)}</td><td>${E(r.note || '')}${r.annullata ? '<br><small>Annullata: ' + E(r.motivo_annullamento || '') + '</small>' : ''}</td><td>${E(r.operatore || '')}</td><td>${puo ? `<button class="btn btn-chiaro" data-annulla="${E(r.id)}" style="min-height:38px;padding:6px 10px;font-size:14px;">Annulla</button>` : ''}</td></tr>`;
         }).join('') + '</tbody>';
     }
 
@@ -313,7 +343,7 @@ AuthCore.proteggi();
         const o = operatore();
         try {
             await db.ref('gestionale_db/glicemie/' + r.id).update({ annullata: true, motivo_annullamento: motivo.trim(), annullata_da: nomeOp(o), annullata_il: new Date().toISOString() });
-            audit('ANNULLAMENTO', `Glicemia ${r.valore} mg/dl del ${fData(r.data)} ${r.ora} annullata: ${motivo.trim()}`, r.ospite_id, r.ospite_nome);
+            audit('ANNULLAMENTO', `${haValore(r) ? 'Glicemia ' + r.valore + ' mg/dl' : 'Registrazione'}${insTesto(r) ? ' (insulina ' + insTesto(r) + ')' : ''} del ${fData(r.data)} ${r.ora} annullata: ${motivo.trim()}`, r.ospite_id, r.ospite_nome);
             toast('Misurazione annullata.');
         } catch (x) { alert('Non riuscito: ' + (x.message || x)); }
     });
@@ -329,28 +359,71 @@ AuthCore.proteggi();
         const data = $('gData').value, ora = $('gOra').value;
         if (!osp) return alert('Seleziona l\'ospite.');
         if (!data || !ora) return alert('Indica data e ora della misurazione.');
-        if (!isFinite(v) || v < 20 || v > 600) return alert('Valore non valido: inserisci la glicemia in mg/dl (tra 20 e 600).');
+        const insulina = [];
+        for (const [t, lbl] of [['rapida', 'rapida'], ['prolungata', 'a rilascio prolungato']]) {
+            const nome = insScelta[t], u = parseFloat(String($(t === 'rapida' ? 'insRapidaU' : 'insLentaU').value).replace(',', '.'));
+            const haU = $(t === 'rapida' ? 'insRapidaU' : 'insLentaU').value !== '';
+            if (nome && !haU) return alert(`Insulina ${lbl}: indica le unità somministrate.`);
+            if (!nome && haU) return alert(`Insulina ${lbl}: tocca il tipo di insulina.`);
+            if (nome) { if (!isFinite(u) || u < 0.5 || u > 100) return alert(`Insulina ${lbl}: unità non valide (da 0,5 a 100).`); insulina.push({ tipo: t, nome, unita: Math.round(u * 2) / 2 }); }
+        }
+        const senzaValore = $('gValore').value === '';
+        if (senzaValore && !insulina.length) return alert('Inserisci il valore della glicemia oppure l\'insulina somministrata.');
+        if (!senzaValore && (!isFinite(v) || v < 20 || v > 600)) return alert('Valore non valido: inserisci la glicemia in mg/dl (tra 20 e 600).');
+        if (insulina.length && !confirm('Confermi l\'insulina somministrata?\n\n' + insulina.map(i => `💉 ${i.nome}: ${String(i.unita).replace('.', ',')} unità`).join('\n'))) return;
         if (data > isoData(new Date())) return alert('La data non può essere nel futuro.');
         const doppia = Object.values(misure).find(r => !r.annullata && String(r.ospite_id) === id && r.data === data && r.ora === ora);
-        if (doppia && !confirm(`C'è già una misurazione alle ${ora} di questo giorno (${doppia.valore} mg/dl). Registrare comunque?`)) return;
+        if (doppia && !confirm(`C'è già una registrazione alle ${ora} di questo giorno (${haValore(doppia) ? doppia.valore + ' mg/dl' : insTesto(doppia)}). Registrare comunque?`)) return;
         const o = operatore(), nid = 'g' + Date.now() + Math.floor(Math.random() * 1000);
-        const rec = { id: nid, ospite_id: id, ospite_nome: osp.nome, data, ora, momento: $('gMomento').value, valore: v, note: $('gNote').value.trim(),
+        const rec = { id: nid, ospite_id: id, ospite_nome: osp.nome, data, ora, momento: $('gMomento').value, note: $('gNote').value.trim(),
             operatore: nomeOp(o) || 'Operatore', operatore_id: o.id || '', registrata_il: new Date().toISOString() };
+        if (!senzaValore) rec.valore = v;
+        if (insulina.length) rec.insulina = insulina;
         const b = $('bRegistra'); b.disabled = true;
         try {
             await db.ref('gestionale_db/glicemie/' + nid).set(rec);
-            audit('INSERIMENTO', `Glicemia ${v} mg/dl (${MOM_BREVE[rec.momento]}) ${fData(data)} ${ora}`, id, osp.nome);
-            $('gValore').value = ''; $('gNote').value = '';
-            const f = fascia(v);
+            audit('INSERIMENTO', `${senzaValore ? 'Insulina' : 'Glicemia ' + v + ' mg/dl'} (${MOM_BREVE[rec.momento]}) ${fData(data)} ${ora}${insulina.length ? ' · insulina ' + insTesto(rec) : ''}`, id, osp.nome);
+            $('gValore').value = ''; $('gNote').value = ''; insPropone();
+            const f = senzaValore ? '' : fascia(v);
             $('gAvviso').innerHTML = f === 'ipo' || f === 'iper' ? `<div class="avviso rosso">⚠️ Valore ${v} mg/dl ${f === 'ipo' ? 'BASSO (ipoglicemia)' : 'MOLTO ALTO'}: segui le indicazioni del medico / del protocollo della struttura e annota cosa è stato fatto.</div>` : '';
-            toast('💧 Glicemia registrata: ' + v + ' mg/dl');
+            toast(senzaValore ? '💉 Insulina registrata: ' + insTesto(rec) : '💧 Glicemia registrata: ' + v + ' mg/dl' + (insulina.length ? ' · 💉 ' + insTesto(rec) : ''));
             if (data < isoData(periodo().da) || data > isoData(periodo().a)) { const [yy, mm, dd] = data.split('-').map(Number); rif = new Date(yy, mm - 1, dd); }
             disegna();
         } catch (x) { alert('Salvataggio non riuscito: ' + (x.message || x)); }
         finally { b.disabled = false; }
     };
 
-    $('gOspite').addEventListener('change', () => { try { sessionStorage.setItem('pd_glic_ospite', $('gOspite').value); } catch (e) { } disegna(); });
+    /* ---- insulina: tipo (tocco sul nome) e unità; si propone l'ultimo tipo usato per l'ospite ---- */
+    const insScelta = { rapida: '', prolungata: '' };
+    function insUltima(id, t) {
+        return Object.values(misure).filter(r => r && !r.annullata && String(r.ospite_id) === String(id) && Array.isArray(r.insulina) && r.insulina.some(i => i.tipo === t))
+            .sort((a, b) => ((b.data || '') + (b.ora || '')).localeCompare((a.data || '') + (a.ora || '')))[0];
+    }
+    function insAggiorna() {
+        const id = $('gOspite').value;
+        for (const t of ['rapida', 'prolungata']) {
+            const box = $(t === 'rapida' ? 'insRapida' : 'insLenta'), elenco = INSULINE[t].slice();
+            if (insScelta[t] && !elenco.includes(insScelta[t])) elenco.push(insScelta[t]);
+            const u = id ? insUltima(id, t) : null, d = u ? u.insulina.find(i => i.tipo === t) : null;
+            if (d && !elenco.includes(d.nome)) elenco.push(d.nome);
+            box.innerHTML = elenco.map(n => `<button type="button" data-t="${t}" data-n="${E(n)}" class="${insScelta[t] === n ? 'sel' : ''}">${d && d.nome === n ? '⭐ ' : ''}${E(n)}</button>`).join('') + `<button type="button" data-t="${t}" data-altra="1">✏️ Altra…</button>`;
+            $(t === 'rapida' ? 'insRapidaUlt' : 'insLentaUlt').textContent = d ? `⭐ Ultima per questo ospite: ${d.nome} ${String(d.unita).replace('.', ',')} U (${fData(u.data)} ${u.ora || ''})` : '';
+        }
+    }
+    ['insRapida', 'insLenta'].forEach(bid => $(bid).addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t;
+        if (b.dataset.altra) { const n = (prompt('Nome dell\'insulina (come scritto sulla penna o in terapia):') || '').trim(); if (n) insScelta[t] = n.slice(0, 60); }
+        else insScelta[t] = insScelta[t] === b.dataset.n ? '' : b.dataset.n;
+        if (!insScelta[t]) $(t === 'rapida' ? 'insRapidaU' : 'insLentaU').value = '';
+        insAggiorna();
+    }));
+    function insPropone() {
+        const id = $('gOspite').value;
+        for (const t of ['rapida', 'prolungata']) { insScelta[t] = ''; $(t === 'rapida' ? 'insRapidaU' : 'insLentaU').value = ''; }
+        insAggiorna();
+    }
+    insAggiorna();
+    $('gOspite').addEventListener('change', () => { try { sessionStorage.setItem('pd_glic_ospite', $('gOspite').value); } catch (e) { } insPropone(); disegna(); });
 
     /* Stampa: il grafico diventa un'immagine (si stampa sempre bene) */
     function primaDiStampare() { if (!grafico) return; try { $('graficoImg').src = grafico.toBase64Image(); $('graficoImg').style.display = 'block'; $('grafico').style.display = 'none'; } catch (e) { } }
@@ -368,7 +441,8 @@ AuthCore.proteggi();
             if (prima && ospiti.some(o => String(o.id) === String(prima))) sel.value = prima;
             disegna();
         });
-        db.ref('gestionale_db/glicemie').on('value', s => { misure = s.val() || {}; disegna(); });
+        let primaVolta = true;
+        db.ref('gestionale_db/glicemie').on('value', s => { misure = s.val() || {}; if (primaVolta) { primaVolta = false; insPropone(); } else insAggiorna(); disegna(); });
         /* glicemie registrate in passato insieme ai parametri vitali: si vedono qui in sola lettura */
         db.ref('gestionale_db/parametri').once('value').then(s => {
             legacy = forceArray(s.val()).filter(p => p.hgt && p.hgt !== '-' && isFinite(parseInt(p.hgt, 10)) && p.data)
@@ -387,7 +461,7 @@ AuthCore.proteggi();
     const ICO = { digiuno: '🌅', pre_pranzo: '🍝', post_pranzo: '🍽️', pre_cena: '🌇', post_cena: '🍲', notte: '🌙', altro: '➕' };
     const fD = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : s; };
     function ultima(st, id) {
-        const L = Object.values(st.misure || {}).concat(st.legacy || []).filter(r => r && !r.annullata && String(r.ospite_id) === String(id))
+        const L = Object.values(st.misure || {}).concat(st.legacy || []).filter(r => r && !r.annullata && String(r.ospite_id) === String(id) && r.valore != null && r.valore !== '')
             .sort((a, b) => ((b.data || '') + (b.ora || '')).localeCompare((a.data || '') + (a.ora || '')));
         return L[0];
     }
