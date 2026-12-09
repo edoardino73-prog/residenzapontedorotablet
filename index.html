@@ -285,6 +285,15 @@
         .haccp-blocco .hb-azioni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
         .haccp-blocco .hb-azioni button { flex: 1; min-width: 140px; padding: 12px; border-radius: 8px; border: 1px solid currentColor; background: #fff; color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
         .haccp-blocco .hb-valori { margin-top: 6px; font-size: 14px; color: #334155; }
+        /* App Operatore sul telefono (09/12/2026): Home ridotta alle 6 voci di lavoro delle OSS, grandi e in ordine */
+        body.app-op #dashNavGrid > .dash-nav-item:not(#tile-turni):not(#tile-consarg):not(#tile-uscite):not(#tile-parametri):not(#tile-glicemia):not(#tile-consegne),
+        body.app-op #bannerCompleanni, body.app-op #bannerTrasporti, body.app-op #ws-dash > .card, body.app-op .dash-hint { display: none !important; }
+        body.app-op #dashNavGrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
+        body.app-op #dashNavGrid .dash-nav-item { min-height: 118px; justify-content: center; }
+        body.app-op #dashNavGrid .dash-nav-icon { font-size: 44px; }
+        body.app-op #dashNavGrid .dash-nav-label { font-size: 17px; }
+        body.app-op #tile-turni { order: 1; } body.app-op #tile-consarg { order: 2; } body.app-op #tile-uscite { order: 3; }
+        body.app-op #tile-parametri { order: 4; } body.app-op #tile-glicemia { order: 5; } body.app-op #tile-consegne { order: 6; }
     </style>
     <link rel="stylesheet" href="tablet_adatta.css">
     <style>
@@ -991,7 +1000,7 @@
         const TITOLI_PAGINE = { 'presidi.html': 'Piano presidi', 'vaccinazioni.html': 'Vaccinazioni', 'terapia_farmacologica.html': 'Terapia', 'glicemia.html': 'Glicemia', 'elenco_ospiti.html': 'Card Ospiti', 'alloggiati_web.html': 'Alloggiati Web', 'anagrafica_ospiti.html': 'Anagrafica', 'condizioni_ingresso.html': "Condizioni d'ingresso", 'posti_letto.html': 'Posti letto', 'fascicolo_bina_pai.html': 'BINA / PAI', 'scadenzario.html': 'Scadenzario', 'conformita_rr16.html': 'Conformità', 'lettera_dimissioni.html': 'Lettera di uscita', 'privacy_segnalazione.html': 'Privacy' };
         const APP_OPERATORE = (() => { try { if (/[?&]app=operatore/.test(location.search)) localStorage.setItem('pd_app_operatore', '1'); return localStorage.getItem('pd_app_operatore') === '1' && window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } })();
         const TITOLO_BASE = APP_OPERATORE ? "Ponte D'Oro" : "Ponte D'Oro Tablet";
-        if (APP_OPERATORE) { const bt = document.getElementById('brandTitolo'); if (bt) bt.innerText = TITOLO_BASE; }
+        if (APP_OPERATORE) { const bt = document.getElementById('brandTitolo'); if (bt) bt.innerText = TITOLO_BASE; document.body.classList.add('app-op'); }
         let pilaPagine = [];
         const NASCONDI_PAGINA = el => { el.style.display = 'none'; };
         /* Pagine già aperte restano pronte (nascoste) per riaprirle all'istante: fino a 6, le meno usate si chiudono.
