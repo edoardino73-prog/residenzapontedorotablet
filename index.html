@@ -276,6 +276,15 @@
         .uscita-attiva-info strong { display:block; color:var(--text-main); margin-bottom: 3px; font-size:1.05em;}
         .uscita-attiva-info small { color:var(--text-light); }
         .btn-rientro { padding:10px 14px; font-size:0.95em; width:auto; border: 2px solid var(--uscite-color); color:var(--uscite-color); background:transparent; border-radius: 8px; font-weight:bold; cursor:pointer;}
+        /* HACCP: registrazione del giorno bloccata (09/12/2026) */
+        .card.haccp-bloccato > :not(.card-header):not(.haccp-blocco):not(.hb-data) { pointer-events: none; opacity: .4; }
+        .card.haccp-bloccato > .btn-primary { display: none; }
+        .haccp-blocco { background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; font-size: 15px; color: #065f46; }
+        .haccp-blocco.mod { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+        .haccp-blocco b { color: inherit; }
+        .haccp-blocco .hb-azioni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .haccp-blocco .hb-azioni button { flex: 1; min-width: 140px; padding: 12px; border-radius: 8px; border: 1px solid currentColor; background: #fff; color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .haccp-blocco .hb-valori { margin-top: 6px; font-size: 14px; color: #334155; }
     </style>
     <link rel="stylesheet" href="tablet_adatta.css">
     <style>
@@ -1060,6 +1069,7 @@
             if(target === 'trasporti') { renderTrasportiTablet(); }
             if(target === 'guardaroba') { guardaCarica(); }
             if(target === 'animazione') { animInit(); }
+            if(HB.TIPI[target]) { HB.modifica[target] = null; HB.controlla(target); }
         };
         
         window.goHome = () => {
@@ -1273,6 +1283,7 @@
             fs.collection('haccp_registri').where('data_dichiarata', '==', oggiLocale()).onSnapshot(snap => {
                 haccpOggi = { temp: false, pulizie: false, aree: false };
                 snap.forEach(d => {
+                    if (d.data().annullata) return;
                     const t = d.data().tipo_registro;
                     if (t === 'temperature') haccpOggi.temp = true;
                     else if (t === 'pulizie') haccpOggi.pulizie = true;
@@ -2572,6 +2583,7 @@
         canvasOperazioni.addEventListener('touchmove', window.drawOperazioni, {passive:false});
 
         window.requestSignature = (target) => {
+            if (HB.TIPI[target] && HB.stato[target] && !HB.modifica[target]) return window.showToast('🔒 Registrazione del giorno già fatta: tocca «Sblocca per modificare» se devi correggerla.');
             if (target === 'trasporti' && traspSolaLettura()) return window.showToast('⛔ Sola consultazione: i trasporti li programma la Direzione, il coordinatore o l\'infermiere.');
             if (target === 'parametri') {
                 const ospiteId = document.getElementById('paramOspite').value;
@@ -2769,6 +2781,98 @@
             return id;
         }
 
+        /* ===== HACCP: una registrazione al giorno per Temperature, Sanificazione e Pulizie (09/12/2026) =====
+           Dopo la prima registrazione della data scelta il modulo si blocca e mostra cosa è stato registrato.
+           «Sblocca per modificare»: si correggono i valori e si firma di nuovo; il record resta lo stesso e
+           i valori precedenti restano nello storico «modifiche» (chi, quando, cosa c'era).
+           «Cancella»: chiede il motivo e segna il record come annullato (non viene eliminato: resta visibile
+           barrato nella dashboard HACCP del desktop). Dopo la cancellazione si può registrare di nuovo. */
+        const HB = {
+            TIPI: { temp: { tipo: 'temperature', data: 'tempData', nome: 'Temperature' }, aree: { tipo: 'aree', data: 'areeData', nome: 'Sanificazione' }, pulizie: { tipo: 'pulizie', data: 'pulizieData', nome: 'Pulizie' } },
+            stato: {}, modifica: {},
+            card(t) { return document.querySelector('#ws-' + t + ' .card'); },
+            box(t) {
+                const c = HB.card(t); let b = c.querySelector('.haccp-blocco');
+                if (!b) { b = document.createElement('div'); b.className = 'haccp-blocco'; c.querySelector('.card-header').insertAdjacentElement('afterend', b); }
+                return b;
+            },
+            ora(x) { try { const d = x && x.toDate ? x.toDate() : (x ? new Date(x) : null); return d ? d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } },
+            valori(t, d) {
+                if (t === 'temp') return Object.entries(d.temperature || {}).filter(([, v]) => v !== '').map(([k, v]) => `${esc(k)}: <b>${esc(String(v).replace('.', ','))} °C</b>`).join(' · ') + (d.note ? `<br>Azione correttiva: ${esc(d.note)}` : '');
+                return (d.aree || d.pulizie_eseguite || []).map(esc).join(' · ');
+            },
+            async controlla(t) {
+                const T = HB.TIPI[t], c = HB.card(t); if (!T || !c) return;
+                const data = (document.getElementById(T.data) || {}).value || oggiLocale();
+                const b = HB.box(t);
+                const dg = document.getElementById(T.data); if (dg && dg.closest('.form-group')) dg.closest('.form-group').classList.add('hb-data');
+                if (HB.modifica[t]) return;
+                b.style.display = 'none'; c.classList.remove('haccp-bloccato'); HB.stato[t] = null;
+                try {
+                    const snap = await fs.collection('haccp_registri').where('data_dichiarata', '==', data).get();
+                    const docs = []; snap.forEach(x => { const d = x.data(); if ((d.tipo_registro || d.tipo) === T.tipo && !d.annullata) docs.push({ id: x.id, d }); });
+                    docs.sort((a, b2) => ((b2.d.timestamp_server && b2.d.timestamp_server.seconds) || 0) - ((a.d.timestamp_server && a.d.timestamp_server.seconds) || 0));
+                    if (((document.getElementById(T.data) || {}).value || oggiLocale()) !== data || HB.modifica[t]) return;
+                    if (!docs.length) return;
+                    const r = docs[0]; HB.stato[t] = r;
+                    const mod = (r.d.modifiche || []).length;
+                    b.className = 'haccp-blocco'; b.style.display = '';
+                    b.innerHTML = `🔒 <b>${T.nome} del ${esc(data.split('-').reverse().join('/'))} già registrate</b> da ${esc(r.d.operatore || '—')}${HB.ora(r.d.timestamp_server) ? ' alle ' + HB.ora(r.d.timestamp_server) : ''}${mod ? ` (modificata ${mod} ${mod === 1 ? 'volta' : 'volte'})` : ''}.
+                        <div class="hb-valori">${HB.valori(t, r.d) || '—'}</div>
+                        <div class="hb-azioni"><button type="button" onclick="HB.sblocca('${t}')">🔓 Sblocca per modificare</button><button type="button" onclick="HB.cancella('${t}')">🗑️ Cancella registrazione</button></div>`;
+                    c.classList.add('haccp-bloccato');
+                } catch (e) { console.error('HACCP blocco:', e); }
+            },
+            sblocca(t) {
+                const r = HB.stato[t]; if (!r) return;
+                if (!confirm('Sbloccare la registrazione per modificarla?\nDopo le correzioni dovrai firmare di nuovo; i valori di prima restano nello storico.')) return;
+                HB.modifica[t] = r;
+                if (t === 'temp') {
+                    document.querySelectorAll('.dyn-temp-input').forEach(i => { const v = (r.d.temperature || {})[i.dataset.name]; i.value = v == null ? '' : v; delete i.dataset.testo; });
+                    const a = document.getElementById('tAction'); if (a) a.value = r.d.note || '';
+                    riTempSel = 0; riTempRender(false);
+                } else {
+                    const scelti = new Set(r.d.aree || r.d.pulizie_eseguite || []);
+                    document.querySelectorAll(`#dynamic-${t}-grid input[type=checkbox]`).forEach(c => c.checked = scelti.has(c.value));
+                }
+                const c = HB.card(t); c.classList.remove('haccp-bloccato');
+                const b = HB.box(t); b.className = 'haccp-blocco mod';
+                b.innerHTML = `✏️ <b>Modifica in corso</b> della registrazione di ${esc(r.d.operatore || '—')}. Correggi e premi «Firma e Salva».
+                    <div class="hb-azioni"><button type="button" onclick="HB.annullaModifica('${t}')">✖ Annulla modifica</button></div>`;
+            },
+            annullaModifica(t) {
+                HB.modifica[t] = null;
+                if (t === 'temp') { document.querySelectorAll('.dyn-temp-input').forEach(i => { i.value = ''; delete i.dataset.testo; }); const a = document.getElementById('tAction'); if (a) a.value = ''; riTempRender(false); }
+                else document.querySelectorAll(`#dynamic-${t}-grid input:checked`).forEach(c => c.checked = false);
+                HB.controlla(t);
+            },
+            async cancella(t) {
+                const r = HB.stato[t]; if (!r) return;
+                const motivo = (prompt('Motivo della cancellazione (obbligatorio):\nla registrazione non viene eliminata ma segnata come annullata.') || '').trim();
+                if (motivo.length < 4) { if (motivo) window.showToast('⚠️ Scrivi un motivo più preciso.'); return; }
+                try {
+                    await fs.collection('haccp_registri').doc(r.id).update({ annullata: true, annullata_da: window.activeOp || 'Operatore', annullata_il: new Date().toISOString(), motivo_annullamento: motivo });
+                    registraAuditLogTablet('ANNULLAMENTO', 'REPARTO_HACCP', `Annullata registrazione ${HB.TIPI[t].nome} del ${r.d.data_dichiarata} (motivo: ${motivo})`);
+                    window.showToast('🗑️ Registrazione annullata: ora puoi registrare di nuovo.');
+                    HB.controlla(t);
+                } catch (e) { window.showToast('❌ Errore: ' + e.message); }
+            },
+            /* nuova registrazione, oppure aggiornamento di quella sbloccata (con storico) */
+            async salva(t, nuovo) {
+                const r = HB.modifica[t];
+                if (!r) { await fs.collection('haccp_registri').add(nuovo); return; }
+                const prec = {}; ['temperature', 'note', 'aree', 'pulizie_eseguite', 'operatore', 'firma_base64', 'data_dichiarata'].forEach(k => { if (r.d[k] !== undefined) prec[k] = r.d[k]; });
+                const agg = Object.assign({}, nuovo); delete agg.timestamp_server;
+                agg.modificato_il = firebase.firestore.FieldValue.serverTimestamp();
+                agg.modifiche = firebase.firestore.FieldValue.arrayUnion({ quando: new Date().toISOString(), da: window.activeOp || 'Operatore', valori_precedenti: prec });
+                await fs.collection('haccp_registri').doc(r.id).update(agg);
+                registraAuditLogTablet('MODIFICA', 'REPARTO_HACCP', `Modificata registrazione ${HB.TIPI[t].nome} del ${r.d.data_dichiarata}`);
+                HB.modifica[t] = null;
+            }
+        };
+        window.HB = HB;
+        document.addEventListener('change', e => { for (const t in HB.TIPI) if (e.target && e.target.id === HB.TIPI[t].data) { HB.modifica[t] = null; HB.controlla(t); } });
+
         /* Registri HACCP: stessa struttura letta dalla dashboard «Sicurezza & HACCP» (Firestore) */
         async function salvaHaccpTablet(target, firmaUrl) {
             const ts = firebase.firestore.FieldValue.serverTimestamp();
@@ -2779,7 +2883,7 @@
             if (target === 'temp') {
                 const temperature = {};
                 document.querySelectorAll('.dyn-temp-input').forEach(i => { if (i.value !== '') temperature[i.dataset.name] = i.value; });
-                await fs.collection('haccp_registri').add({ ...base, tipo_registro: 'temperature', data_dichiarata: val('tempData'), temperature, note: val('tAction') });
+                await HB.salva('temp', { ...base, tipo_registro: 'temperature', data_dichiarata: val('tempData'), temperature, note: val('tAction') });
                 document.querySelectorAll('.dyn-temp-input').forEach(i => { i.value = ''; delete i.dataset.testo; }); document.getElementById('tAction').value = ''; riTempSel = 0; riTempRender(false);
                 caricaUltimeTemp();
             } else if (target === 'prep') {
@@ -2797,7 +2901,7 @@
                 const voci = Array.from(document.querySelectorAll(`${grid} input:checked`)).map(c => c.value);
                 const doc = { ...base, tipo_registro: target, data_dichiarata: val(`${target}Data`), note: '' };
                 if (target === 'aree') doc.aree = voci; else doc.pulizie_eseguite = voci;
-                await fs.collection('haccp_registri').add(doc);
+                await HB.salva(target, doc);
                 document.querySelectorAll(`${grid} input:checked`).forEach(c => c.checked = false);
             } else if (target === 'pest') {
                 const fotoP = await caricaFotoDoc('fotoPest', 'pest_control');
