@@ -217,6 +217,8 @@
         .ca-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
         .ca-btn { min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--border-color); background: #fff; color: var(--text-main); font-weight: 700; font-size: 0.95em; cursor: pointer; text-align: left; touch-action: manipulation; }
         .ca-btn.on { background: #0e7490; border-color: #0e7490; color: #fff; }
+        .ca-btn.ca-spunta { display: inline-flex; align-items: center; gap: 8px; }
+        .ca-btn.ca-spunta .ca-box { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex: 0 0 auto; }
         .ca-guests { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
         .ca-guest { min-height: 54px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--border-color); background: #fff; color: var(--text-main); font-weight: 600; font-size: 0.95em; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; touch-action: manipulation; }
         .ca-guest .ca-box { width: 24px; height: 24px; border-radius: 6px; border: 2px solid #94a3b8; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; line-height: 1; }
@@ -2030,10 +2032,12 @@
               hint: 'Selezione multipla.',
               dest: 'Riepilogo consegne per argomento sul gestionale desktop.',
               opts: ['Igiene personale', 'Cambio biancheria', 'Igiene cavo orale'] },
-            { id: 'capelli', label: '💇 Capelli', all: false,
-              hint: 'Selezione multipla.',
-              dest: 'Riepilogo consegne per argomento sul gestionale desktop.',
-              opts: ['Lavaggio', 'Taglio / piega', 'Barba'] },
+            /* 10/12/2026: «Capelli» diventa «Capelli, barba e unghie» (id invariato per lo storico): si spuntano una o più voci,
+               ogni voce spuntata diventa una riga per ogni ospite selezionato (così il registro sul desktop resta per voce) */
+            { id: 'capelli', label: '💇 Capelli, barba e unghie', all: false, multi: true,
+              hint: 'Spunta tutto quello che hai fatto (anche più voci) e tocca gli ospiti.',
+              dest: 'Registro «Capelli, barba e unghie» sul gestionale desktop: una riga per ogni voce spuntata.',
+              opts: ['Lavaggio', 'Taglio / piega', 'Barba', 'Manicure', 'Pedicure'] },
             { id: 'evacuazioni', label: '🚽 Evacuazioni', all: false,
               hint: 'Selezione multipla: ogni ospite scelto genera una riga con l\'ora indicata.',
               dest: 'Registro evacuazioni (ora, tipo, nota) con controllo dei giorni consecutivi senza evacuazione.',
@@ -2051,7 +2055,7 @@
               dest: 'Riepilogo consegne per argomento (bicchieri da 200 ml).',
               opts: ['1 bicchiere', '2 bicchieri', '3 bicchieri', '4 o più bicchieri'] }
         ];
-        const caState = { topic: 'docce', sel: new Set(), opt: '' };
+        const caState = { topic: 'docce', sel: new Set(), opt: '', voci: new Set() };
         const caTopic = () => CA_TOPICS.find(t => t.id === caState.topic);
         const caOspiti = () => (window.globalOspiti || []).filter(o => o && o.nome && !o.fine_servizio)
             .sort((a, b) => a.nome.localeCompare(b.nome));
@@ -2093,7 +2097,9 @@
             const t = caTopic();
             document.getElementById('caTopics').innerHTML = CA_TOPICS.map(x =>
                 `<button type="button" class="ca-btn ${x.id === t.id ? 'on' : ''}" onclick="caScegliTopic('${x.id}')">${x.label}</button>`).join('');
-            document.getElementById('caOpts').innerHTML = t.opts.map((o, i) =>
+            document.getElementById('caOpts').innerHTML = t.multi
+                ? t.opts.map((o, i) => { const on = caState.voci.has(o); return `<button type="button" class="ca-btn ca-spunta ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" onclick="caScegliOpt(${i})"><span class="ca-box">${on ? '✓' : ''}</span>${esc(o)}</button>`; }).join('')
+                : t.opts.map((o, i) =>
                 `<button type="button" class="ca-btn ${caState.opt === o ? 'on' : ''}" onclick="caScegliOpt(${i})">${esc(o)}</button>`).join('');
             document.getElementById('caHint').innerText = t.hint;
             document.getElementById('caDest').innerHTML = '<b>Dove finisce:</b> ' + esc(t.dest);
@@ -2117,8 +2123,11 @@
             const btnTutti = document.getElementById('caBtnTutti');
             if (btnTutti) btnTutti.innerText = (ospiti.length > 0 && caState.sel.size === ospiti.length) ? 'Deseleziona tutti' : 'Seleziona tutti';
         }
-        window.caScegliTopic = (id) => { caState.topic = id; caState.sel = new Set(); caState.opt = ''; caRender(); };
-        window.caScegliOpt = (i) => { caState.opt = caTopic().opts[i]; caRender(); };
+        window.caScegliTopic = (id) => { caState.topic = id; caState.sel = new Set(); caState.opt = ''; caState.voci = new Set(); caRender(); };
+        window.caScegliOpt = (i) => { const t = caTopic(), o = t.opts[i];
+            if (t.multi) { if (caState.voci.has(o)) caState.voci.delete(o); else caState.voci.add(o); caState.opt = t.opts.filter(x => caState.voci.has(x)).join(', '); }
+            else caState.opt = o;
+            caRender(); };
         window.caToggleOspite = (id) => { id = String(id); if (caState.sel.has(id)) caState.sel.delete(id); else caState.sel.add(id); caRenderGuests(); };
         window.caAzzera = () => { caState.sel = new Set(); caRenderGuests(); };
         window.caToggleTutti = () => {
@@ -2148,7 +2157,8 @@
             const nota = document.getElementById('caNota').value.trim();
             if (!window.activeOp) return window.showToast("⚠️ Sessione non valida.");
             if (caState.sel.size === 0) return window.showToast("⚠️ Seleziona almeno un ospite!");
-            if (!caState.opt) return window.showToast("⚠️ Scegli il dettaglio!");
+            if (!caState.opt) return window.showToast(t.multi ? "⚠️ Spunta almeno una voce!" : "⚠️ Scegli il dettaglio!");
+            const voci = t.multi ? t.opts.filter(x => caState.voci.has(x)) : [caState.opt];
             if (!data) return window.showToast("⚠️ Inserisci la data!");
             if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(ora)) return window.showToast("⚠️ Inserisci l'ora!");
 
@@ -2164,17 +2174,17 @@
             const turno = (h >= 7 && h < 14) ? 'Mattina (07-14)' : (h >= 14 && h < 21) ? 'Pomeriggio (14-21)' : 'Notte (21-07)';
             const gruppo = nuovoId();
             const updates = {};
-            ospiti.forEach(o => {
+            ospiti.forEach(o => voci.forEach(voce => {
                 const id = nuovoId();
                 updates[id] = {
                     id: id, gruppo: gruppo, data: data, ora: ora, turno: turno,
                     argomento: t.id, argomento_label: t.label.replace(/^\S+\s/, ''),
                     ospite_id: String(o.id), ospite_nome: o.nome,
-                    dettaglio: caState.opt, nota: nota || '',
+                    dettaglio: voce, nota: nota || '',
                     operatore: window.activeOp || 'Operatore',
                     timestamp: new Date().toISOString()
                 };
-            });
+            }));
 
             const btn = document.getElementById('btnSalvaConsArg');
             if (btn) { btn.disabled = true; btn.innerText = '⏳ Salvataggio...'; }
@@ -2182,7 +2192,7 @@
                 await rtdb.ref('gestionale_db/consegne_argomento').update(sanitizeForRTDB(updates));
                 registraAuditLogTablet("INSERIMENTO", "CONSEGNE OSS", `${t.label.replace(/^\S+\s/, '')}: ${caState.opt} per ${ospiti.length} ospiti (${ospiti.map(o => o.nome).join(', ')}) - ${data} ${ora}`);
                 window.showToast(`✅ Registrato per ${ospiti.length} ${ospiti.length === 1 ? 'ospite' : 'ospiti'}`);
-                caState.sel = new Set(); caState.opt = '';
+                caState.sel = new Set(); caState.opt = ''; caState.voci = new Set();
                 document.getElementById('caNota').value = '';
                 caRender();
             } catch (e) {
