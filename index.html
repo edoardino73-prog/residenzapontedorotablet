@@ -337,6 +337,7 @@
         .ri-lay { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; margin-bottom: 14px; }
         @media (max-width: 760px) { .ri-lay { grid-template-columns: 1fr; } }
         .ri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+        @media (max-width: 520px) { .ri-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .ri-tile { padding: 9px; } .ri-tile .ri-val { font-size: 22px; } }
         .ri-tile { background: #fff; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px; cursor: pointer; position: relative; text-align: left; transition: border-color .15s, background .15s; }
         .ri-tile.sel { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
         .ri-tile.ok { background: #f0fdf4; border-color: #22c55e; } .ri-tile.at { background: #fffbeb; border-color: #f59e0b; } .ri-tile.ko { background: #fef2f2; border-color: #ef4444; }
@@ -736,10 +737,10 @@
                         <div class="ri-kp" id="riParKp"></div>
                     </div>
                     <div class="ri-hidden">
-                        <input id="paramPA_max"><input id="paramPA_min"><input id="paramFC"><input id="paramSpO2"><input id="paramTC">
+                        <input id="paramPA_max"><input id="paramPA_min"><input id="paramFC"><input id="paramSpO2"><input id="paramTC"><input id="paramHGT">
                     </div>
                     <button class="btn-primary" style="background-color: var(--param-color);" onclick="requestSignature('parametri')">✍️ Firma e passa al prossimo ospite</button>
-                    <div style="margin-top:10px;font-size:14px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;">💧 La <b>glicemia</b> ha ora una pagina a parte, con più misurazioni al giorno: <a href="glicemia.html" onclick="return apriPagina(event,'glicemia.html','Glicemia')" style="color:#b45309;font-weight:800;">apri Glicemia →</a></div>
+                    <div style="margin-top:10px;font-size:14px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;">💧 La <b>glicemia</b> scritta qui finisce nel registro Glicemie. Per l'<b>insulina</b> o lo storico: <a href="glicemia.html" onclick="return apriPagina(event,'glicemia.html','Glicemia')" style="color:#b45309;font-weight:800;">apri Glicemia →</a></div>
                 </div>
 
                 <div class="card" style="border-top: 4px solid #1e293b;">
@@ -1381,7 +1382,7 @@
                             });
                         }
                         globalParametri = paramList;
-                        aggiornaVistaParametriTablet();
+                        try { aggiornaVistaParametriTablet(); } catch (e) { console.warn(e); }
 
                         // Sync Consegne
                         const consegneList = [];
@@ -1437,9 +1438,12 @@
         };
 
         window.aggiornaVistaParametriTablet = () => {
-            renderTabellaParametriTablet();
-            renderGraficoParametriTablet();
-            try { riParInit(); riParRender(); } catch (e) { console.warn(e); }
+            /* ogni parte separata: un errore nella tabella o nel grafico (es. un dato vecchio scritto in un altro formato)
+               non deve impedire di mostrare l'elenco ospiti e i riquadri da compilare */
+            try { riParInit(); } catch (e) { console.warn('parametri: init', e); }
+            try { riParRender(); } catch (e) { console.warn('parametri: riquadri', e); }
+            try { renderTabellaParametriTablet(); } catch (e) { console.warn('parametri: tabella', e); }
+            try { renderGraficoParametriTablet(); } catch (e) { console.warn('parametri: grafico', e); }
         };
 
         function getNomeOspiteParametro(p) {
@@ -1479,8 +1483,8 @@
                 
                 // Controllo alert clinici per evidenziazione rossa
                 let paClass = "";
-                if (p.pa && p.pa.includes('/')) {
-                    const [max, min] = p.pa.split('/').map(n => parseInt(n));
+                if (p.pa && String(p.pa).includes('/')) {
+                    const [max, min] = String(p.pa).split('/').map(n => parseInt(n));
                     if (max >= 180 || max <= 90 || min >= 110 || min <= 50) paClass = "val-alert";
                 }
                 const fcVal = parseInt(p.fc);
@@ -1494,9 +1498,9 @@
 
                 tbody.insertAdjacentHTML('beforeend', `
                     <tr>
-                        <td><strong>${window.formattaData(p.data)}</strong><br><small style="color:#64748b;">ore ${p.ora || '-'}</small></td>
+                        <td><strong>${p.data ? window.formattaData(p.data) : '-'}</strong><br><small style="color:#64748b;">ore ${esc(p.ora || '-')}</small></td>
                         <td><strong>${esc(nomeOsp)}</strong></td>
-                        <td><span class="${paClass}" style="color:#c0392b; font-weight:bold;">${p.pa || '-'}</span></td>
+                        <td><span class="${paClass}" style="color:#c0392b; font-weight:bold;">${esc(p.pa || '-')}</span></td>
                         <td><span class="${fcClass}">${p.fc && p.fc !== '-' ? p.fc + ' bpm' : '-'}</span></td>
                         <td><span class="${spo2Class}">${p.spo2 && p.spo2 !== '-' ? p.spo2 + ' %' : '-'}</span></td>
                         <td><span class="${tcClass}">${p.tc && p.tc !== '-' ? p.tc + ' °C' : '-'}</span></td>
@@ -1534,15 +1538,15 @@
 
             if (subtitle) subtitle.innerText = `Ospite: ${nomeOsp} • Parametro: ${tabletChartType} (${serieCronologica.length} misurazioni)`;
 
-            const labels = serieCronologica.map(r => `${window.formattaData(r.data)} ${r.ora || ''}`);
+            const labels = serieCronologica.map(r => `${r.data ? window.formattaData(r.data) : ''} ${r.ora || ''}`);
             let datasets = [];
 
             // Aggiunto "spanGaps: true" a tutti i dataset per non spezzare la linea se mancano misurazioni intermedie
             if (tabletChartType === 'PA') {
                 const maxArr = [], minArr = [];
                 serieCronologica.forEach(r => {
-                    if (r.pa && r.pa.includes('/')) {
-                        const parts = r.pa.split('/');
+                    if (r.pa && String(r.pa).includes('/')) {
+                        const parts = String(r.pa).split('/');
                         maxArr.push(parseFloat(parts[0]) || null);
                         minArr.push(parseFloat(parts[1]) || null);
                     } else {
@@ -2502,7 +2506,9 @@
             { id: 'paramPA_min', ico: '🩸', nome: 'Pressione min', u: 'mmHg', norma: [60, 90], att: [50, 100], cifre: 3 },
             { id: 'paramFC', ico: '❤️', nome: 'Frequenza cardiaca', u: 'bpm', norma: [60, 100], att: [50, 110], cifre: 3 },
             { id: 'paramSpO2', ico: '💨', nome: 'Saturazione', u: '%', norma: [95, 100], att: [90, 94.99], cifre: 3 },
-            { id: 'paramTC', ico: '🌡️', nome: 'Temperatura', u: '°C', norma: [35.8, 37.5], att: [35, 38], cifre: 3, virgola: true }
+            { id: 'paramTC', ico: '🌡️', nome: 'Temperatura', u: '°C', norma: [35.8, 37.5], att: [35, 38], cifre: 3, virgola: true },
+            /* 10/12/2026: glicemia insieme ai parametri; viene salvata nel registro Glicemie (stessa scheda della pagina Glicemia) */
+            { id: 'paramHGT', ico: '💧', nome: 'Glicemia', u: 'mg/dl', norma: [70, 180], att: [60, 250], cifre: 3 }
         ];
         let riParSel = 0, riParTesti = {};
         function riParStato(p, v) { if (v === '' || isNaN(v)) return ''; if (v >= p.norma[0] && v <= p.norma[1]) return 'ok'; if (v >= p.att[0] && v <= p.att[1]) return 'at'; return 'ko'; }
@@ -2627,9 +2633,11 @@
                 const fc = document.getElementById('paramFC').value.trim();
                 const spo2 = document.getElementById('paramSpO2').value.trim();
                 const tc = document.getElementById('paramTC').value.trim();
-                if (!paMax && !paMin && !fc && !spo2 && !tc) {
+                const hgt = document.getElementById('paramHGT').value.trim();
+                if (!paMax && !paMin && !fc && !spo2 && !tc && !hgt) {
                     return window.showToast("⚠️ Inserisci almeno un parametro vitale!");
                 }
+                if (hgt && (!(parseInt(hgt, 10) >= 20) || parseInt(hgt, 10) > 600)) return window.showToast("⚠️ Glicemia non plausibile (20-600 mg/dl).");
                 if ((paMax && !paMin) || (!paMax && paMin)) return window.showToast("⚠️ Inserisci sia la massima sia la minima della pressione!");
                 if (paMax && paMin && parseInt(paMax) <= parseInt(paMin)) return window.showToast("⚠️ La pressione massima deve essere maggiore della minima!");
                 if (spo2 && (parseFloat(spo2) < 50 || parseFloat(spo2) > 100)) return window.showToast("⚠️ Saturazione non plausibile (50-100%).");
@@ -3021,16 +3029,26 @@
                 }
                 else if (target === 'parametri') {
                     const ospiteId = val('paramOspite'); const ospiteNome = nomeOspite(ospiteId);
-                    const paMax = val('paramPA_max'), paMin = val('paramPA_min');
-                    await salvaRecordTablet('parametri', {
+                    const paMax = val('paramPA_max'), paMin = val('paramPA_min'), hgt = parseInt(val('paramHGT'), 10);
+                    const oraP = new Date().toTimeString().substring(0, 5);
+                    const soloGlicemia = !paMax && !paMin && !val('paramFC') && !val('paramSpO2') && !val('paramTC');
+                    if (isFinite(hgt)) {
+                        const [hh, mi] = oraP.split(':').map(Number), t = hh * 60 + mi;
+                        const momento = t < 300 ? 'notte' : t < 630 ? 'digiuno' : t < 720 ? 'pre_pranzo' : t < 960 ? 'post_pranzo' : t < 1170 ? 'pre_cena' : t < 1290 ? 'post_cena' : 'notte';
+                        const gid = 'g' + Date.now() + Math.floor(Math.random() * 1000);
+                        await rtdb.ref('gestionale_db/glicemie/' + gid).set(sanitizeForRTDB({ id: gid, ospite_id: String(ospiteId), ospite_nome: ospiteNome, data: val('paramData'), ora: oraP, momento, valore: hgt, note: '',
+                            operatore: window.activeOp || 'Operatore', operatore_id: window.currentLoggedOp ? (window.currentLoggedOp.id || '') : '', registrata_il: new Date().toISOString(), da: 'parametri', firma_url: firmaUrl }));
+                        registraAuditLogTablet("INSERIMENTO", "GLICEMIA", `Glicemia ${hgt} mg/dl per ${ospiteNome} (da Parametri)`, ospiteId, ospiteNome);
+                    }
+                    if (!soloGlicemia) await salvaRecordTablet('parametri', {
                         ospite_id: ospiteId, ospite_nome: ospiteNome,
-                        data: val('paramData'), ora: new Date().toTimeString().substring(0, 5), firma: window.activeOp || "Operatore",
+                        data: val('paramData'), ora: oraP, firma: window.activeOp || "Operatore",
                         pa: (paMax || paMin) ? `${paMax}/${paMin}` : "-", fc: val('paramFC') || '-',
                         spo2: val('paramSpO2') || '-', tc: val('paramTC') || '-', firma_url: firmaUrl
                     });
-                    registraAuditLogTablet("INSERIMENTO", "PARAMETRI_VITALI", `Parametri per ${ospiteNome}`, ospiteId, ospiteNome);
-                    window.showToast("📈 Parametri registrati! Grafico aggiornato.");
-                    ['paramPA_max', 'paramPA_min', 'paramFC', 'paramSpO2', 'paramTC'].forEach(id => document.getElementById(id).value = '');
+                    if (!soloGlicemia) registraAuditLogTablet("INSERIMENTO", "PARAMETRI_VITALI", `Parametri per ${ospiteNome}`, ospiteId, ospiteNome);
+                    window.showToast(soloGlicemia ? "💧 Glicemia registrata." : "📈 Parametri registrati!" + (isFinite(hgt) ? " 💧 Glicemia nel registro." : ""));
+                    ['paramPA_max', 'paramPA_min', 'paramFC', 'paramSpO2', 'paramTC', 'paramHGT'].forEach(id => document.getElementById(id).value = '');
                     riParDopoSalvataggio(ospiteId);
                 }
                 else if (target === 'trasporti') {
