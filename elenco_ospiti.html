@@ -165,6 +165,7 @@
         .btn-card { padding: 5px 8px !important; font-size: 11px !important; }
         .btn-lettera, .btn-dimetti, .btn-riammetti, .btn-decesso { flex: 1 1 auto !important; margin-top: 0 !important; }
         .box-referenti a { white-space: nowrap; }
+            .btn-cartella { background: #eef2ff !important; color: #3730a3 !important; border: 1px solid #c7d2fe !important; }
     </style>
 <link rel="stylesheet" href="tablet_adatta.css">
 </head>
@@ -424,6 +425,7 @@
                 // Infermieri, Medici e Admin vedono il PAI
                 if (isAdminOrMed || isInfermiere) {
                     buttonsHtml += `<a href="fascicolo_bina_pai.html?id=${o.id}" class="btn-card btn-fascicolo">PAI ↗</a>`;
+                    buttonsHtml += `<a href="cartella_clinica.html?id=${o.id}" class="btn-card btn-cartella" title="Scegli cosa stampare e correggi il testo prima della stampa">🖨️ Cartella clinica</a>`;
                 }
 
                 // Solo Medici, Coordinatori e Admin vedono le funzioni avanzate

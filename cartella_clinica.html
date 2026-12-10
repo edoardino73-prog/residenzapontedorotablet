@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <title>Cartella clinica - Residenza Ponte D'Oro</title>
+    <script src="pwa.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="tablet_embed.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="ruoli_tablet.js"></script>
+    <style>
+        /* Cartella clinica stampabile (10/12/2026): si scelgono le sezioni e il periodo, il testo dell'anteprima si può correggere prima di stampare.
+           Le correzioni valgono solo per la stampa: i dati del gestionale non cambiano. */
+        :root { --blu: #1e3a8a; --bordo: #cbd5e1; --tenue: #64748b; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #e2e8f0; color: #0f172a; }
+        .lay { display: grid; grid-template-columns: 300px 1fr; gap: 18px; padding: 18px; max-width: 1400px; margin: 0 auto; }
+        .pan { background: #fff; border-radius: 12px; padding: 16px; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow: auto; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .pan h2 { font-size: 17px; margin: 0 0 10px; color: var(--blu); }
+        .pan h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--tenue); margin: 16px 0 6px; }
+        .pan label.sez { display: flex; gap: 8px; align-items: center; padding: 6px 4px; font-size: 15px; cursor: pointer; border-radius: 6px; }
+        .pan label.sez:hover { background: #f1f5f9; }
+        .pan label.sez input { width: 18px; height: 18px; }
+        .pan .n { margin-left: auto; font-size: 12px; color: var(--tenue); }
+        .per { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .per input { width: 100%; min-width: 0; padding: 6px; font-size: 14px; border: 1px solid var(--bordo); border-radius: 6px; }
+        .rapidi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .rapidi button { flex: 1; padding: 6px 4px; font-size: 12px; border: 1px solid var(--bordo); background: #f8fafc; border-radius: 6px; cursor: pointer; }
+        .azioni { display: grid; gap: 8px; margin-top: 16px; }
+        .btn { padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn-p { background: var(--blu); color: #fff; } .btn-s { background: #f1f5f9; color: #0f172a; border: 1px solid var(--bordo); }
+        .avv { font-size: 12px; color: var(--tenue); line-height: 1.45; margin-top: 10px; }
+        textarea#noteAgg { width: 100%; min-height: 70px; font-size: 14px; padding: 6px; border: 1px solid var(--bordo); border-radius: 6px; font-family: inherit; }
+        /* foglio */
+        .foglio { background: #fff; padding: 18mm 16mm; box-shadow: 0 1px 4px rgba(0,0,0,.12); min-height: 297mm; font-size: 10.5pt; line-height: 1.45; }
+        .foglio[contenteditable="true"]:focus { outline: 2px dashed #93c5fd; outline-offset: 4px; }
+        .intest { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--blu); padding-bottom: 8px; margin-bottom: 12px; }
+        .intest .s { font-size: 9pt; color: var(--tenue); }
+        .intest h1 { margin: 0; font-size: 17pt; color: var(--blu); }
+        h2.t { font-size: 12pt; color: var(--blu); border-bottom: 1px solid var(--bordo); padding-bottom: 3px; margin: 16px 0 6px; break-after: avoid; }
+        .griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+        th, td { border: 1px solid var(--bordo); padding: 3px 5px; text-align: left; vertical-align: top; }
+        th { background: #f1f5f9; }
+        tr { break-inside: avoid; }
+        .vuoto { color: var(--tenue); font-style: italic; }
+        .nota { white-space: pre-wrap; }
+        .firme { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px; } .firme div { border-top: 1px solid #0f172a; padding-top: 4px; font-size: 9.5pt; text-align: center; }
+        .piede { margin-top: 18px; font-size: 8pt; color: var(--tenue); border-top: 1px solid var(--bordo); padding-top: 6px; }
+        .sosp { color: #9a3412; }
+        @media (max-width: 900px) { .lay { grid-template-columns: 1fr; } .pan { position: static; max-height: none; } .foglio { padding: 10mm 6mm; } }
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            body { background: #fff; } .lay { display: block; padding: 0; } .pan { display: none !important; }
+            .foglio { box-shadow: none; padding: 0; min-height: 0; } .foglio:focus { outline: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="lay">
+    <aside class="pan">
+        <h2>🖨️ Cartella clinica</h2>
+        <div id="ospNome" style="font-weight:700;font-size:15px;margin-bottom:4px;">…</div>
+        <h3>Periodo</h3>
+        <div class="per"><input type="date" id="dal" title="Dal"><input type="date" id="al" title="Al"></div>
+        <div class="rapidi"><button data-g="30">30 giorni</button><button data-g="90">3 mesi</button><button data-g="365">1 anno</button><button data-g="0">Tutto</button></div>
+        <h3>Cosa stampare</h3>
+        <div id="sezioni"></div>
+        <h3>Note da aggiungere in fondo</h3>
+        <textarea id="noteAgg" placeholder="Testo libero (es. sintesi per il medico, motivo della stampa…)"></textarea>
+        <div class="azioni">
+            <button class="btn btn-s" id="bRigenera">↻ Rigenera anteprima</button>
+            <button class="btn btn-p" id="bStampa">🖨️ Stampa / salva PDF</button>
+        </div>
+        <div class="avv">Puoi <b>scrivere e correggere direttamente sul foglio</b> a destra prima di stampare: le modifiche valgono solo per questa stampa e non cambiano i dati del gestionale. «Rigenera» riparte dai dati e cancella le correzioni.<br><br>Contiene dati sulla salute: consegnala solo a chi è autorizzato.</div>
+    </aside>
+    <main><div class="foglio" id="foglio" contenteditable="true" spellcheck="false"><div class="vuoto">Caricamento dei dati…</div></div></main>
+</div>
+<script>
+    firebase.initializeApp({
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro"
+    });
+    const fbDb = firebase.database();
+    const $ = id => document.getElementById(id);
+    const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fD = v => { if (!v) return ''; const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]}`; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleDateString('it-IT'); };
+    const lista = v => !v ? [] : (Array.isArray(v) ? v : Object.values(v)).filter(x => x && typeof x === 'object');
+    const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+    const val = x => x !== undefined && x !== null && x !== '' && x !== '-' ? x : '';
+    const ospiteId = new URLSearchParams(location.search).get('id');
+    let R = null, O = null;
+    const mio = r => String(r.ospite_id) === String(ospiteId);
+    const dataDi = r => String(r.data || r.data_uscita || (r.timestamp || '').slice(0, 10) || '');
+    const nelPeriodo = r => { const d = dataDi(r), a = $('dal').value, b = $('al').value; return (!a || !d || d >= a) && (!b || !d || d <= b); };
+    const recenti = (a, b) => String((b.data || b.data_uscita || '') + (b.ora || b.ora_uscita || '')).localeCompare(String((a.data || a.data_uscita || '') + (a.ora || a.ora_uscita || '')));
+    const tab = (testa, righe, vuoto) => righe.length ? `<table><thead><tr>${testa.map(t => `<th>${E(t)}</th>`).join('')}</tr></thead><tbody>${righe.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="vuoto">${E(vuoto || 'Nessuna registrazione nel periodo.')}</div>`;
+    function terSospesa(t) { const s = t && t.sospensione; if (!s || !s.dal) return false; const q = Date.now(), dal = Date.parse(s.dal); if (isNaN(dal) || q < dal) return false; if (s.al) { const f = Date.parse(String(s.al).length <= 10 ? s.al + 'T23:59:59' : s.al); if (!isNaN(f) && q > f) return false; } return true; }
+
+    /* ---------- sezioni ---------- */
+    const SEZ = [
+        { k: 'anag', t: 'Anagrafica e contatti', on: true, f: () => {
+            const o = O, ln = o.luogo_nascita || {}, r = o.residenza || {}, mmg = o.mmg || {}, fam = o.familiare || {}, ads = o.ads || {};
+            const c = [['Nome e cognome', o.nome], ['Codice fiscale', o.cf], ['Nato/a', [o.dob ? 'il ' + fD(o.dob) : '', ln.comune ? 'a ' + ln.comune + (ln.prov ? ' (' + ln.prov + ')' : '') : ''].filter(Boolean).join(' ')],
+                ['Residenza', [r.indirizzo, r.comune ? r.comune + (r.prov ? ' (' + r.prov + ')' : '') : ''].filter(Boolean).join(', ')], ['Ingresso in struttura', fD(o.ingresso || o.data_ingresso)],
+                ['Camera / letto', [o.stanza || o.camera, o.letto].filter(Boolean).join(' / ')], ['Medico di medicina generale', [mmg.nome, mmg.telefono].filter(Boolean).join(' · ')],
+                ['Familiare di riferimento', fam.nome ? fam.nome + (fam.parentela ? ' (' + fam.parentela + ')' : '') + (fam.telefono ? ' · ' + fam.telefono : '') : ''],
+                ['Amministratore di sostegno', ads.nome ? ads.nome + (ads.telefono ? ' · ' + ads.telefono : '') : ''], o.fine_servizio ? ['Dimissione', [fD(o.data_dimissione), o.motivo_dimissione].filter(Boolean).join(' – ')] : null].filter(x => x && x[1]);
+            return `<div class="griglia">${c.map(([k, v]) => `<div><b>${E(k)}:</b> ${E(v)}</div>`).join('')}</div>`; } },
+        { k: 'dieta', t: 'Allergie, dieta e note cliniche', on: true, f: () => {
+            const d = (O.dieta && typeof O.dieta === 'object') ? O.dieta : { tipo: O.dieta || '' }, all = d.allergie || O.allergie || '';
+            const c = [['Allergie', all && all !== 'Nessuna' ? all : 'Nessuna allergia nota'], ['Dieta', [d.tipo, d.consistenza, d.liquidi].filter(Boolean).join(' · ') || '—'],
+                ['Patologie / diagnosi', O.patologie || O.diagnosi || ''], ['Note cliniche', O.note_cliniche || O.note || '']].filter(x => x[1]);
+            return c.map(([k, v]) => `<div><b>${E(k)}:</b> <span class="nota">${E(v)}</span></div>`).join(''); } },
+        { k: 'ter', t: 'Terapia farmacologica in atto', on: true, f: () => {
+            const ter = lista(R.terapie).filter(mio).sort((a, b) => String(a.farmaco).localeCompare(String(b.farmaco)));
+            const att = ter.filter(t => !terSospesa(t)), sos = ter.filter(terSospesa), FAS = ['Colazione', 'Pranzo', 'Cena', 'Notte'];
+            return tab(['Farmaco', 'Posologia', ...FAS, 'Al bisogno / note'], att.map(t => { const or = t.orari || [], prn = t.prn || {};
+                return [`<b>${E(t.farmaco)}</b>`, E(t.posologia || ''), ...FAS.map(f => or.includes(f) ? '●' : ''), E(or.includes('Al bisogno') ? ['sì', prn.dose_max_24h ? 'max ' + prn.dose_max_24h + '/24h' : '', prn.indicazione || ''].filter(Boolean).join(' · ') : (t.note || ''))]; }), 'Nessuna terapia in atto.')
+                + (sos.length ? `<p class="sosp"><b>Sospesi:</b> ${sos.map(t => `${E(t.farmaco)} dal ${E(fD(t.sospensione.dal))}${t.sospensione.motivo ? ' (' + E(t.sospensione.motivo) + ')' : ''}`).join('; ')}</p>` : ''); } },
+        { k: 'somm', t: 'Somministrazioni della terapia', on: false, per: true, f: () => {
+            const L = lista(R.somministrazioni).filter(r => mio(r) && nelPeriodo(r)).sort(recenti);
+            return tab(['Data', 'Ora', 'Farmaco', 'Esito', 'Operatore'], L.map(r => [fD(r.data), E(r.ora || r.ora_prevista || ''), E(r.farmaco || ''), E((r.stato || '') + (r.motivo ? ' – ' + r.motivo : '')), E(r.operatore || '')])); } },
+        { k: 'diario', t: 'Diario clinico-assistenziale', on: true, per: true, f: () => {
+            const L = lista(R.diario).filter(r => mio(r) && !r.annullata && nelPeriodo(r)).sort(recenti);
+            return tab(['Data e ora', 'Annotazione', 'Operatore'], L.map(r => [`${fD(r.data)} ${E(r.ora || '')}`, `<span class="nota">${E(r.testo || '')}</span>`, E(r.operatore || '')])); } },
+        { k: 'par', t: 'Parametri vitali', on: true, per: true, f: () => {
+            const L = lista(R.parametri).filter(r => mio(r) && nelPeriodo(r)).sort(recenti);
+            return tab(['Data e ora', 'PA', 'FC', 'SpO2', 'TC', 'HGT', 'Rilevato da'], L.map(r => [`${fD(r.data)} ${E(r.ora || '')}`, E(val(r.pa)), E(val(r.fc)), val(r.spo2) ? E(r.spo2) + '%' : '', val(r.tc) ? E(r.tc) + '°' : '', E(val(r.hgt)), E(r.firma || r.operatore || '')])); } },
+        { k: 'glic', t: 'Glicemie e insulina', on: true, per: true, f: () => {
+            const L = lista(R.glicemie).filter(r => mio(r) && !r.annullata && nelPeriodo(r)).sort(recenti);
+            return tab(['Data e ora', 'Glicemia (mg/dl)', 'Insulina', 'Note', 'Operatore'], L.map(r => [`${fD(r.data)} ${E(r.ora || '')}`, val(r.valore) ? `<b>${E(r.valore)}</b>` : '—',
+                E((Array.isArray(r.insulina) ? r.insulina : []).map(i => `${i.nome} ${String(i.unita).replace('.', ',')} U`).join(' + ')), E(r.note || ''), E(r.operatore || '')])); } },
+        { k: 'pai', t: 'Valutazione B.I.N.A. e P.A.I.', on: true, f: () => {
+            const b = lista(R.bina).filter(r => mio(r) && !r.sostituita_da).sort((a, c) => String(c.data || '').localeCompare(String(a.data || '')))[0];
+            const p = lista(R.pai).filter(r => mio(r) && !r.sostituita_da).sort((a, c) => String(c.data || '').localeCompare(String(a.data || '')))[0];
+            return `<div><b>B.I.N.A.:</b> ${b ? `${E(b.punteggio)} punti – ${E(b.esito || '')} (${E(fD(b.data))})` : '<span class="vuoto">non presente</span>'}</div>`
+                + (p ? `<div style="margin-top:6px"><b>P.A.I. del ${E(fD(p.data))}</b>${p.stato ? ' (' + E(p.stato) + ')' : ''}</div>`
+                    + [['Obiettivi', p.obiettivi], ['Interventi', p.interventi], ['Area sociale', p.sociale]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> <span class="nota">${E(v)}</span></div>`).join('')
+                    : '<div class="vuoto">P.A.I. non presente.</div>'); } },
+        { k: 'inf', t: 'Cadute e infortuni', on: true, per: true, f: () => {
+            const L = lista(R.infortuni).filter(r => mio(r) && nelPeriodo(r)).sort(recenti);
+            return tab(['Data e ora', 'Luogo', 'Dinamica', 'Lesioni', 'Intervento', 'Operatore'], L.map(r => [`${fD(r.data)} ${E(r.ora || '')}`, E(r.luogo || ''), `<span class="nota">${E(r.dinamica || '')}</span>`, E(r.lesioni || ''), E(r.intervento || ''), E(r.operatore || '')])); } },
+        { k: 'usc', t: 'Uscite e ricoveri', on: false, per: true, f: () => {
+            const L = lista(R.uscite).filter(r => mio(r) && nelPeriodo(r)).sort(recenti);
+            return tab(['Uscita', 'Rientro', 'Note'], L.map(r => [`${fD(r.data_uscita)} ${E(r.ora_uscita || '')}`, r.rientro ? E(typeof r.rientro === 'object' ? `${fD(r.rientro.data)} ${r.rientro.ora || ''}` : fD(r.rientro)) : '—', E(r.note || '')])); } },
+        { k: 'oss', t: 'Assistenza di base (consegne OSS)', on: false, per: true, f: () => {
+            const L = lista(R.consegne_argomento).filter(r => mio(r) && !r.annullata && nelPeriodo(r)).sort(recenti);
+            return tab(['Data', 'Turno', 'Argomento', 'Esito', 'Nota', 'Operatore'], L.map(r => [`${fD(r.data)} ${E(r.ora || '')}`, E(r.turno || ''), E(r.argomento_label || r.argomento || ''), E(r.dettaglio || ''), E(r.nota || ''), E(r.operatore || '')])); } },
+        { k: 'vacc', t: 'Vaccinazioni', on: false, f: () => {
+            const L = lista(R.vaccinazioni).filter(r => String(r.soggetto_id) === String(ospiteId) && (!r.soggetto || /ospit/i.test(r.soggetto))).sort(recenti);
+            return tab(['Data', 'Stagione', 'Esito', 'Vaccino / lotto', 'Note'], L.map(r => [fD(r.data), E(r.stagione || ''), E(r.esito || ''), E([r.vaccino, r.lotto ? 'lotto ' + r.lotto : ''].filter(Boolean).join(' – ')), E(r.note || r.motivo || '')]), 'Nessuna vaccinazione registrata.'); } },
+        { k: 'firme', t: 'Spazio per le firme', on: true, f: () => `<div class="firme"><div>Il Medico</div><div>Il Direttore Sanitario / Coordinatore</div></div>` }
+    ];
+    const scelte = {}; SEZ.forEach(s => scelte[s.k] = s.on);
+    try { Object.assign(scelte, JSON.parse(localStorage.getItem('pd_cartella_sezioni') || '{}')); } catch (e) { }
+    function disegnaPannello() {
+        $('sezioni').innerHTML = SEZ.map(s => `<label class="sez"><input type="checkbox" data-k="${s.k}" ${scelte[s.k] ? 'checked' : ''}> ${E(s.t)}${s.per ? '<span class="n">periodo</span>' : ''}</label>`).join('');
+    }
+    $('sezioni').addEventListener('change', e => { const c = e.target.closest('[data-k]'); if (!c) return; scelte[c.dataset.k] = c.checked; try { localStorage.setItem('pd_cartella_sezioni', JSON.stringify(scelte)); } catch (er) { } genera(); });
+
+    function genera() {
+        if (!R || !O) return;
+        const a = $('dal').value, b = $('al').value;
+        const corpo = SEZ.filter(s => scelte[s.k]).map(s => { let h; try { h = s.f(); } catch (e) { h = `<div class="vuoto">Sezione non disponibile (${E(e.message)}).</div>`; } return s.k === 'firme' ? h : `<h2 class="t">${E(s.t)}</h2>${h}`; });
+        const note = $('noteAgg').value.trim();
+        if (note) corpo.splice(corpo.length - (scelte.firme ? 1 : 0), 0, `<h2 class="t">Note</h2><div class="nota">${E(note)}</div>`);
+        $('foglio').innerHTML = `<div class="intest"><div><div class="s">Residenza Servita per Anziani «Ponte D'Oro» – Terni</div><h1>Cartella clinica – ${E(O.nome || '')}</h1></div>
+            <div class="s" style="text-align:right">Periodo: ${a || b ? `${a ? 'dal ' + fD(a) : ''} ${b ? 'al ' + fD(b) : ''}` : 'intera permanenza'}<br>Stampata il ${new Date().toLocaleDateString('it-IT')}${nomeOp() ? ' da ' + E(nomeOp()) : ''}</div></div>`
+            + (corpo.join('') || '<div class="vuoto">Scegli almeno una sezione da stampare.</div>')
+            + `<div class="piede">Documento estratto dal gestionale della Residenza Ponte D'Oro. Contiene dati personali relativi alla salute (art. 9 Reg. UE 2016/679): va consegnato solo all'interessato o alle persone e strutture autorizzate.</div>`;
+    }
+    function opSessione() { try { const raw = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+    function nomeOp() { const o = opSessione(); return o ? ((o.nome || '') + ' ' + (o.cognome || '')).trim() : ''; }
+    function periodoRapido(g) { const al = new Date(); $('al').value = iso(al); if (!g) { $('dal').value = O && (O.ingresso || O.data_ingresso) ? String(O.ingresso || O.data_ingresso).slice(0, 10) : ''; } else { const d = new Date(); d.setDate(d.getDate() - g); $('dal').value = iso(d); } genera(); }
+    document.querySelectorAll('.rapidi button').forEach(b => b.addEventListener('click', () => periodoRapido(+b.dataset.g)));
+    ['dal', 'al'].forEach(id => $(id).addEventListener('change', genera));
+    $('bRigenera').addEventListener('click', () => { if (confirm('Rigenerare l\'anteprima dai dati? Le correzioni fatte sul foglio andranno perse.')) genera(); });
+    $('noteAgg').addEventListener('change', genera);
+    $('bStampa').addEventListener('click', () => {
+        try {
+            const op = opSessione(), id = Date.now() + Math.floor(Math.random() * 1000);
+            fbDb.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: op ? op.id : 'NON_ID',
+                operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : 'Sistema', ospite_id: String(ospiteId), ospite_nome: O ? O.nome : '',
+                tipo_operazione: 'STAMPA', modulo: 'CARTELLA CLINICA', dettaglio: `Stampa cartella clinica: ${SEZ.filter(s => scelte[s.k]).map(s => s.t).join(', ')}` });
+        } catch (e) { }
+        window.print();
+    });
+    disegnaPannello();
+
+    if (!ospiteId) { $('foglio').innerHTML = '<div class="vuoto">Nessun ospite indicato.</div>'; }
+    else {
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(u => {
+            if (!u) return;
+            DbNodi.una(fbDb, ['ospiti', 'terapie', 'somministrazioni', 'diario', 'parametri', 'glicemie', 'bina', 'pai', 'infortuni', 'uscite', 'consegne_argomento', 'vaccinazioni'])
+                .then(s => {
+                    R = s.val() || {};
+                    O = Object.values(R.ospiti || {}).find(o => o && String(o.id) === String(ospiteId));
+                    if (!O) { $('foglio').innerHTML = '<div class="vuoto">Ospite non trovato.</div>'; return; }
+                    $('ospNome').textContent = O.nome || '';
+                    document.title = 'Cartella clinica - ' + (O.nome || '');
+                    periodoRapido(90);
+                }).catch(e => { $('foglio').innerHTML = `<div class="vuoto">Errore nel recupero dei dati: ${E(e.message)}</div>`; });
+        });
+    }
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>
