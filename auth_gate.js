@@ -273,7 +273,9 @@
         ls.del(KEY_ATT); scadutaIniziale = false;
         const conPin = PIN_RE.test(String(password));
         ultimoAccessoConPin = conPin;
-        if (await senzaReteOra()) return accessoOffline(email, password);
+        // senza rete «certa» (il dispositivo lo dice) si entra subito col PIN salvato; altrimenti si prova il server
+        // e si passa all'accesso senza rete solo se il server non risponde (connessione lenta ≠ assenza di rete)
+        if (navigator.onLine === false) return accessoOffline(email, password);
         const ricorda = () => impronta(email, password).then(x => aggiornaCred(email, c => Object.assign(c, x, { t: Date.now() }))).catch(() => { });
         try { await auth().signInWithEmailAndPassword(email, segretoDa(email, password)); }
         catch (e) {
