@@ -31,6 +31,77 @@
         l.unshift({ email: user.email.toLowerCase(), nome: `${op.nome || ''} ${op.cognome || ''}`.trim(), incarico: op.incarico || '', pin: conPin === undefined ? !!prec.pin : !!conPin, ultimo: Date.now() });
         ls.set(KEY_PROFILI, JSON.stringify(l.slice(0, 30)));
     }
+    /* ---------- Accesso SENZA RETE (11/12/2026) ----------
+       Dopo un accesso riuscito con la rete, su questo dispositivo resta un'impronta del PIN/password (PBKDF2 con sale,
+       200.000 passaggi: il PIN non è recuperabile) e il profilo dell'operatore. Senza rete l'operatore può rientrare
+       con lo stesso PIN per 30 giorni; le registrazioni vanno in coda (offline_core.js) e partono al ritorno della rete,
+       quando l'accesso a Firebase viene rifatto da solo con il PIN tenuto SOLO in memoria (mai salvato). */
+    const KEY_CRED = 'ponte_doro_accesso_offline';
+    const KEY_BLOCCO = 'ponte_doro_blocco_offline';
+    const KEY_SESS_OFF = 'ponte_doro_sessione_offline';
+    const KEY_ERR_OFF = 'ponte_doro_errori_offline';
+    const VALIDITA_OFF = 30 * 24 * 3600 * 1000;
+    let segretoMemoria = null;
+    const osservatori = [];
+    const credOffline = () => { try { return JSON.parse(ls.get(KEY_CRED) || '{}') || {}; } catch (e) { return {}; } };
+    function aggiornaCred(email, fn) { email = String(email || '').toLowerCase(); if (!email) return; const t = credOffline(); t[email] = fn(t[email] || {}); ls.set(KEY_CRED, JSON.stringify(t)); }
+    const b64 = (a) => btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(a))));
+    async function impronta(email, segreto, saleB64) {
+        const enc = new TextEncoder();
+        const sale = saleB64 ? Uint8Array.from(atob(saleB64), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
+        const k = await crypto.subtle.importKey('raw', enc.encode(String(email).toLowerCase() + '\u0000' + String(segreto)), 'PBKDF2', false, ['deriveBits']);
+        const bit = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sale, iterations: 200000 }, k, 256);
+        return { s: b64(sale), h: b64(bit) };
+    }
+    /* Stato della rete per le decisioni sull'accesso: senza rete il browser, oppure Firebase non si collega entro ~4 s */
+    async function senzaReteOra() {
+        if (navigator.onLine === false) return true;
+        if (window.PDOffline && PDOffline.attendiRete) return !(await PDOffline.attendiRete(4500));
+        return false;
+    }
+    async function accessoOffline(email, segreto) {
+        email = String(email || '').toLowerCase();
+        const c = credOffline()[email];
+        if (!c || !c.h || !c.op || !c.t || (Date.now() - c.t) > VALIDITA_OFF)
+            throw { code: 'pd/offline', message: "Manca la rete. Senza rete può entrare solo chi ha già fatto l'accesso con la rete su questo dispositivo negli ultimi 30 giorni." };
+        let err = {}; try { err = JSON.parse(ls.get(KEY_ERR_OFF) || '{}'); } catch (e) { }
+        if (err.n >= 5 && Date.now() - err.t < 5 * 60 * 1000) throw { code: 'pd/offline', message: 'Troppi tentativi senza rete: attendi 5 minuti.' };
+        const x = await impronta(email, segreto, c.s);
+        if (x.h !== c.h) { ls.set(KEY_ERR_OFF, JSON.stringify({ n: (err.n || 0) + 1, t: Date.now() })); throw { code: 'auth/wrong-password' }; }
+        ls.del(KEY_ERR_OFF);
+        const op = c.op, u = c.ut || {};
+        if (String(op.attivo) === 'false' || u.attivo === false || u.attivo === 'false') throw { code: 'pd/offline', message: 'Profilo disattivato dalla Direzione.' };
+        const oggiS = new Date().toISOString().slice(0, 10);
+        if (op.data_scadenza_incarico && op.data_scadenza_incarico < oggiS) throw { code: 'pd/offline', message: 'Incarico o contratto scaduto.' };
+        if (typeof ESCLUSO_DESKTOP === 'function' && ESCLUSO_DESKTOP(op, u)) throw { code: 'pd/offline', message: 'Il gestionale da PC è riservato a Direzione, amministrazione, coordinatori, infermieri e medici. Usa il tablet di reparto.' };
+        segretoMemoria = { email, segreto };
+        ls.del(KEY_BLOCCO); ls.set(KEY_SESS_OFF, email);
+        scadutaIniziale = false; segnaAttivita(true);
+        esitoCorrente = esitoOffline(email);
+        prontoRes();
+        osservatori.forEach(cb => { try { cb(esitoCorrente); } catch (e) { console.error(e); } });
+        return { conPin: true, offline: true };
+    }
+    function esitoOffline(email) {
+        const c = credOffline()[String(email || '').toLowerCase()];
+        if (!c || !c.op) return null;
+        let fu = null; try { fu = auth().currentUser; } catch (e) { }
+        const user = (fu && fu.email && fu.email.toLowerCase() === String(email).toLowerCase()) ? fu : { uid: c.uid || '', email, isAnonymous: false, __senzaRete: true };
+        const sicuro = Object.assign({}, c.op); delete sicuro.pin; sicuro.auth_uid = c.uid || '';
+        ls.set(KEY_OP, JSON.stringify(sicuro));
+        return { stato: 'ok', user, utente: c.ut || {}, operatore: c.op, sessione: sicuro, offline: true };
+    }
+    /* Al ritorno della rete: riaccesso automatico a Firebase con l'operatore entrato senza rete, poi invio della coda */
+    function alRitornoRete(conn) {
+        if (!conn) return;
+        const m = segretoMemoria; if (!m) return;
+        let cu = null; try { cu = auth().currentUser; } catch (e) { }
+        const fatto = () => { segretoMemoria = null; ls.del(KEY_SESS_OFF); if (window.PDOffline) setTimeout(() => PDOffline.svuotaCoda(), 1500); };
+        if (cu && cu.email && cu.email.toLowerCase() === m.email) return fatto();
+        auth().signInWithEmailAndPassword(m.email, segretoDa(m.email, m.segreto))
+            .catch(() => auth().signInWithEmailAndPassword(m.email, String(m.segreto)))
+            .then(fatto).catch(e => console.warn('Riaccesso dopo la rete:', e && e.code));
+    }
     function dimenticaProfilo(email) { ls.set(KEY_PROFILI, JSON.stringify(profiliDispositivo().filter(x => x.email !== String(email || '').toLowerCase()))); }
     let ultimoAccessoConPin = null;
 
@@ -130,6 +201,7 @@
         sicuro.auth_uid = user.uid;
         ls.set(KEY_OP, JSON.stringify(sicuro));
         ricordaProfilo(op, user, ultimoAccessoConPin === null ? undefined : ultimoAccessoConPin);
+        if (user && user.email && !user.__senzaRete) aggiornaCred(user.email, c => Object.assign(c, { op: sicuro, uid: user.uid, ut: (esitoInCorso && esitoInCorso.utente) || c.ut || null }));
         return sicuro;
     }
 
@@ -139,19 +211,40 @@
 
     /* osserva(cb): chiama cb({stato, ...}) a ogni cambio di sessione.
        stati: nessuno | ok | collega | nonabilitato | sospeso | errore */
+    let esitoInCorso = null;
     function osserva(cb) {
         proteggiAudit();
+        osservatori.push(cb);
+        if (window.PDOffline && PDOffline.alCambio && !osserva.__rete) { osserva.__rete = true; PDOffline.alCambio(alRitornoRete); }
         auth().onAuthStateChanged(async user => {
             if (user && user.isAnonymous) { try { await auth().signOut(); } catch (e) {} } // una sessione anonima non vale per il gestionale: la tolgo
+            const offline = (ls.get(KEY_SESS_OFF) || ls.get(KEY_BLOCCO)) ? await senzaReteOra() : false;
+            // Sessione aperta SENZA RETE (anche in un'altra pagina): vale finché non scade per inattività
+            const so = ls.get(KEY_SESS_OFF);
+            if (so && offline) {
+                if (sessioneScaduta()) { ls.del(KEY_OP); ls.del(KEY_SESS_OFF); esitoCorrente = { stato: 'nessuno', motivo: 'Sessione bloccata per inattività.' }; return cb(esitoCorrente); }
+                const r = esitoOffline(so);
+                if (r) { esitoCorrente = r; prontoRes(); return cb(r); }
+            }
+            if (so && !offline) { ls.del(KEY_SESS_OFF); if (!user || !user.email || user.email.toLowerCase() !== so) { ls.del(KEY_OP); esitoCorrente = { stato: 'nessuno', motivo: 'È tornata la rete: rifai l\'accesso per inviare le registrazioni fatte senza rete.' }; return cb(esitoCorrente); } }
             if (!user || user.isAnonymous) { esitoCorrente = { stato: 'nessuno' }; return cb(esitoCorrente); }
+            // Bloccata senza rete: l'account resta collegato (serve per inviare la coda), ma serve di nuovo il PIN
+            if (ls.get(KEY_BLOCCO)) {
+                if (offline) { ls.del(KEY_OP); esitoCorrente = { stato: 'nessuno', motivo: 'Sessione bloccata: inserisci il PIN.' }; return cb(esitoCorrente); }
+                ls.del(KEY_BLOCCO); try { await auth().signOut(); } catch (e) {} ls.del(KEY_OP);
+                esitoCorrente = { stato: 'nessuno', motivo: 'Sessione bloccata per inattività.' };
+                return cb(esitoCorrente);
+            }
             if (sessioneScaduta()) {
-                try { await auth().signOut(); } catch (e) {}
+                if (await senzaReteOra()) ls.set(KEY_BLOCCO, '1');      // senza rete NON si esce da Firebase: si blocca soltanto
+                else { try { await auth().signOut(); } catch (e) {} }
                 ls.del(KEY_OP);
                 esitoCorrente = { stato: 'nessuno', motivo: 'Sessione bloccata per inattività.' };
                 return cb(esitoCorrente);
             }
             try {
                 const r = await risolvi(user);
+                esitoInCorso = r;
                 if (r.stato === 'ok') { r.sessione = salvaSessione(r.operatore, user); segnaAttivita(true); prontoRes(); }
                 esitoCorrente = r;
                 cb(r);
@@ -180,16 +273,21 @@
         ls.del(KEY_ATT); scadutaIniziale = false;
         const conPin = PIN_RE.test(String(password));
         ultimoAccessoConPin = conPin;
+        if (await senzaReteOra()) return accessoOffline(email, password);
+        const ricorda = () => impronta(email, password).then(x => aggiornaCred(email, c => Object.assign(c, x, { t: Date.now() }))).catch(() => { });
         try { await auth().signInWithEmailAndPassword(email, segretoDa(email, password)); }
         catch (e) {
+            if (/network/.test((e && e.code) || '')) return accessoOffline(email, password);
             // PIN non ancora impostato ma vecchia password fatta di sole cifre: si prova anche così
             if (conPin && /wrong-password|invalid-credential|invalid-login/.test((e && e.code) || '')) {
                 ultimoAccessoConPin = false;
                 await auth().signInWithEmailAndPassword(email, String(password));
+                ls.del(KEY_BLOCCO); ls.del(KEY_SESS_OFF); ricorda();
                 return { conPin: false };
             }
             throw e;
         }
+        ls.del(KEY_BLOCCO); ls.del(KEY_SESS_OFF); ricorda();
         return { conPin };
     }
     /* impostaPin(pin): da questo momento l'operatore entra con il PIN (la vecchia password non vale più) */
@@ -204,8 +302,9 @@
     }
 
     async function esci() {
-        ls.del(KEY_OP); ls.del(KEY_ATT);
-        try { await auth().signOut(); } catch (e) {}
+        ls.del(KEY_OP); ls.del(KEY_ATT); ls.del(KEY_SESS_OFF); segretoMemoria = null;
+        if (await senzaReteOra()) ls.set(KEY_BLOCCO, '1');   // senza rete: blocco soltanto (l'account serve per inviare la coda)
+        else { try { await auth().signOut(); } catch (e) {} }
         location.reload();
     }
 

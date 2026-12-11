@@ -5,9 +5,18 @@
    VERSIONE cambia a ogni pubblicazione: la aggiorna da sola l'automazione GitHub (.github/workflows/pubblica.yml).
    Se si pubblica a mano, va cambiata a mano (data e ora), altrimenti gli utenti continuano a vedere i file vecchi.
    Con la VERSIONE nuova compare il pulsante «Nuova versione»; alla riapertura dell'app la cache vecchia viene cancellata. */
-const VERSIONE = 'pd-v' + '202612101811';
+const VERSIONE = 'pd-v' + '202612111020';
 const PROPRI = (u) => u.origin === self.location.origin;
-self.addEventListener('install', e => { /* la nuova versione aspetta: si attiva dal pulsante «Nuova versione» o alla riapertura dell'app */ });
+/* File da tenere pronti nel dispositivo anche senza rete (11/12/2026): si scaricano tutti appena arriva la versione nuova */
+const FILE_APP = ["./alloggiati_core.js", "./alloggiati_web.html", "./anagrafica_ospiti.html", "./animatore.html", "./animatore.webmanifest", "./animazione_core.js", "./auth_gate.js", "./cartella_clinica.html", "./cie_import.js", "./colore_ospiti.js", "./compleanni_core.js", "./comuni_alloggiati.js", "./condizioni_ingresso.html", "./conformita_rr16.html", "./cucina.html", "./cucina.webmanifest", "./db_nodi.js", "./documenti_ospite.js", "./elenco_ospiti.html", "./fascicoli_registrati.html", "./fascicolo_bina_pai.html", "./firme_core.js", "./foto_documenti.js", "./galleria_core.js", "./glicemia.html", "./guardaroba_core.js", "./icone/animatore-192-maskable.png", "./icone/animatore-192.png", "./icone/animatore-512-maskable.png", "./icone/animatore-512.png", "./icone/apple-touch-icon.png", "./icone/cucina-192-maskable.png", "./icone/cucina-192.png", "./icone/cucina-512-maskable.png", "./icone/cucina-512.png", "./icone/icona-192-maskable.png", "./icone/icona-192.png", "./icone/icona-512-maskable.png", "./icone/icona-512.png", "./index.html", "./lettera_dimissioni.html", "./lib/LICENZE.txt", "./lib/chart-4.4.1.umd.min.js", "./lib/jszip-3.10.1.min.js", "./lib/qrcodejs-1.0.0.min.js", "./manifest.webmanifest", "./offline_core.js", "./operatore.html", "./operatore.webmanifest", "./oss_alert_core.js", "./pin_ui.js", "./portale_core.js", "./posti_letto.html", "./presidi.html", "./presidi_core.js", "./privacy_c1.js", "./privacy_segnalazione.html", "./pwa.js", "./ruoli_tablet.js", "./scadenzario.html", "./scadenze_core.js", "./tablet_adatta.css", "./tablet_embed.js", "./terapia_farmacologica.html", "./terapia_import_scheda.js", "./timbrature_core.js", "./turni.html", "./turni_core.js", "./turni_rtdb.js", "./vaccinazioni.html", "https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js", "https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", "https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js", "https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js", "https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js", "https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"];
+self.addEventListener('install', e => {
+    /* la nuova versione aspetta (si attiva dal pulsante «Nuova versione» o alla riapertura dell'app), ma intanto scarica
+       TUTTE le pagine: così il gestionale si apre anche senza rete, comprese le pagine mai aperte prima */
+    e.waitUntil(caches.open(VERSIONE).then(c => Promise.all(FILE_APP.map(f => {
+        const esterno = /^https:/.test(f);
+        return fetch(new Request(f, esterno ? { mode: 'no-cors' } : { cache: 'reload' })).then(r => { if (r && (r.ok || r.type === 'opaque')) return c.put(f, r); }).catch(() => { });
+    }))));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSIONE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
     const req = e.request; if (req.method !== 'GET') return;
