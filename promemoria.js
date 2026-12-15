@@ -80,11 +80,20 @@
         document.getElementById('promNo').onclick = () => { try { sessionStorage.setItem(KEY_NO, '1'); } catch (e) { } b.remove(); pulsantino(); };
         document.getElementById('promSi').onclick = async () => {
             b.querySelector('#promSi').textContent = '⏳';
+            /* Alcuni telefoni non mostrano la richiesta (richiesta «silenziosa» di Chrome, app aperta dentro un'altra app…):
+               la risposta non arriva mai. Dopo 6 secondi si spiega cosa fare e si continua a controllare il permesso. */
             let p = Notification.permission;
-            try { p = await new Promise(res => { const r = Notification.requestPermission(res); if (r && r.then) r.then(res, () => res(Notification.permission)); }); } catch (e) { p = Notification.permission; }
+            try {
+                p = await new Promise(res => {
+                    let fatto = false; const fine = v => { if (!fatto) { fatto = true; clearInterval(iv); res(v); } };
+                    const iv = setInterval(() => { if (Notification.permission !== 'default') fine(Notification.permission); }, 1000);
+                    setTimeout(() => { if (!fatto) aiuto(b); }, 6000);
+                    try { const r = Notification.requestPermission(fine); if (r && r.then) r.then(fine, () => fine(Notification.permission)); } catch (e) { fine(Notification.permission); }
+                });
+            } catch (e) { p = Notification.permission; }
             if (p !== 'granted') { b.innerHTML = '<span style="flex:1">🔕 Permesso negato. Per attivarle: impostazioni del telefono → App → Ponte D\'Oro → Notifiche.</span>'; return; }
             b.innerHTML = '<span style="flex:1">⏳ Attivazione…</span>';
-            const ok = await iscrivi(true).catch(e => { console.warn(e); return false; });
+            const ok = await Promise.race([iscrivi(true).catch(e => { console.warn(e); return false; }), new Promise(r => setTimeout(() => r(false), 20000))]);
             b.innerHTML = ok ? '<span style="flex:1">✅ Promemoria attivi: ti è arrivata una notifica di prova.</span>' : '<span style="flex:1">⚠️ Non riuscito: riprova più tardi.</span>';
             setTimeout(() => b.remove(), 6000);
         };
@@ -98,6 +107,14 @@
         b.textContent = '🔔 Attiva i promemoria sul telefono';
         b.onclick = () => { try { sessionStorage.removeItem(KEY_NO); } catch (e) { } b.remove(); banner(); };
         grid.parentNode.insertBefore(b, grid.nextSibling);
+    }
+    /* la richiesta di permesso non è comparsa: istruzioni (restano finché il permesso non cambia) */
+    function aiuto(b) {
+        const dentroAltraApp = /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent) || !navigator.serviceWorker.controller;
+        b.innerHTML = '<span style="font-size:26px">ℹ️</span><span style="flex:1;font-weight:500">' + (dentroAltraApp
+            ? "Il telefono non ha mostrato la richiesta: l'app è aperta dentro un'altra app. Aprila dall'icona <b>Ponte D'Oro</b> sulla schermata Home (o da Chrome) e tocca di nuovo «Attiva»."
+            : "Il telefono non ha mostrato la richiesta. Guarda se in alto c'è una campanella 🔔 o un avviso «Notifiche bloccate» e tocca <b>Consenti</b>.<br>Altrimenti: <b>Impostazioni del telefono → App → Ponte D'Oro (o Chrome) → Notifiche → attiva</b>. Appena consentite, i promemoria si attivano da soli.")
+            + '</span>';
     }
     async function avvia() {
         if (!supportato() || !sulTelefono()) return;
