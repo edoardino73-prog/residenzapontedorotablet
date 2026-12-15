@@ -289,7 +289,7 @@
         .haccp-blocco .hb-azioni button { flex: 1; min-width: 140px; padding: 12px; border-radius: 8px; border: 1px solid currentColor; background: #fff; color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
         .haccp-blocco .hb-valori { margin-top: 6px; font-size: 14px; color: #334155; }
         /* App Operatore sul telefono (09/12/2026): Home ridotta alle 6 voci di lavoro delle OSS, grandi e in ordine */
-        body.app-op #dashNavGrid > .dash-nav-item:not(#tile-turni):not(#tile-ospiti):not(#tile-consarg):not(#tile-uscite):not(#tile-parametri):not(#tile-glicemia):not(#tile-consegne),
+        body.app-op #dashNavGrid > .dash-nav-item:not(#tile-turni):not(#tile-ospiti):not(#tile-consarg):not(#tile-uscite):not(#tile-parametri):not(#tile-glicemia):not(#tile-consegne):not(#tile-temp):not(#tile-pulizie):not(#tile-aree),
         body.app-op #bannerCompleanni, body.app-op #bannerTrasporti, body.app-op #ws-dash > .card, body.app-op .dash-hint { display: none !important; }
         body.app-op #dashNavGrid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
         body.app-op #dashNavGrid .dash-nav-item { min-height: 118px; justify-content: center; }
@@ -297,6 +297,16 @@
         body.app-op #dashNavGrid .dash-nav-label { font-size: 17px; }
         body.app-op #tile-turni { order: 1; grid-column: span 2; } body.app-op #tile-ospiti { order: 2; } body.app-op #tile-consarg { order: 3; } body.app-op #tile-uscite { order: 4; }
         body.app-op #tile-parametri { order: 5; } body.app-op #tile-glicemia { order: 6; } body.app-op #tile-consegne { order: 7; }
+        /* 15/12/2026: nell'app OSS due sezioni separate: Ospiti e HACCP (frigoriferi, pulizie, sanificazioni) */
+        .app-sez { display: none; }
+        body.app-op .app-sez { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; margin: 10px 2px -2px; padding: 0 0 6px; border-bottom: 2px solid #cbd5e1; font: 800 15px system-ui, sans-serif; color: #334155; text-transform: uppercase; letter-spacing: .5px; }
+        body.app-op #sez-ospiti { order: 2; } body.app-op #sez-haccp { order: 20; color: #0f766e; border-color: #99f6e4; }
+        body.app-op #tile-ospiti { order: 3; } body.app-op #tile-consarg { order: 4; } body.app-op #tile-uscite { order: 5; } body.app-op #tile-parametri { order: 6; } body.app-op #tile-glicemia { order: 7; } body.app-op #tile-consegne { order: 8; }
+        body.app-op #tile-temp { order: 21; grid-column: span 2; } body.app-op #tile-pulizie { order: 22; } body.app-op #tile-aree { order: 23; }
+        body.app-op #tile-temp, body.app-op #tile-pulizie, body.app-op #tile-aree { background: #f0fdfa; }
+        /* HACCP: solo la data di oggi sui dispositivi; i giorni saltati si inseriscono dal gestionale desktop */
+        .hb-solo-oggi { font-size: 12px; color: #64748b; margin-top: 4px; }
+        input.hb-data-fissa { background: #f1f5f9 !important; color: #334155; }
         /* App Animazione sul telefono: Animazione, I miei turni, Card ospiti */
         body.app-anim #dashNavGrid > .dash-nav-item:not(#tile-animazione):not(#tile-turni):not(#tile-ospiti),
         body.app-anim #bannerTrasporti, body.app-anim #ws-dash > .card, body.app-anim .dash-hint { display: none !important; }
@@ -464,6 +474,8 @@
                 <div id="bannerTrasporti" onclick="openApp('trasporti')" title="Apri CUP e Trasporti" style="cursor:pointer; display:none; background:#f5f3ff; border:1px solid #c4b5fd; border-left:6px solid #8b5cf6; border-radius:12px; padding:12px 16px; margin-bottom:12px; color:#4c1d95; font-size:1.02em;"></div>
                 <p class="dash-hint">💡 Tieni premuta un'icona per riordinare la schermata.</p>
                 <div class="dash-nav-grid" id="dashNavGrid">
+                    <div class="app-sez" id="sez-ospiti">👥 Ospiti</div>
+                    <div class="app-sez" id="sez-haccp">🧼 HACCP · frigoriferi e ambienti</div>
                     <a class="dash-nav-item" id="tile-ospiti" href="elenco_ospiti.html" onclick="return apriPagina(event,'elenco_ospiti.html','Card Ospiti')" style="border-bottom: 4px solid #0f766e; background:#f0fdfa;"><div class="dash-nav-icon">🛏️</div><div class="dash-nav-label" style="color:#0f766e;">Card Ospiti</div></a>
                     <a class="dash-nav-item" id="tile-alloggiati" href="alloggiati_web.html" onclick="return apriPagina(event,'alloggiati_web.html','Alloggiati Web')" style="border-bottom: 4px solid #1e293b; background:#f8fafc;"><div class="dash-nav-icon">👮</div><div class="dash-nav-label" style="color:#1e293b;">Alloggiati Web</div></a>
                     <a class="dash-nav-item" id="tile-anagrafica" href="anagrafica_ospiti.html" onclick="return apriPagina(event,'anagrafica_ospiti.html','Anagrafica')" style="border-bottom: 4px solid #0284c7; background:#f0f9ff;"><div class="dash-nav-icon">👥</div><div class="dash-nav-label" style="color:#0369a1;">Anagrafica</div></a>
@@ -2602,6 +2614,7 @@
             ['tempData', 'areeData', 'pulizieData', 'merciData', 'traccData', 'pestDate', 'uscitaData', 'guardaData', 'animData', 'paramData', 'consData', 'prepData', 'cadutaData', 'traspData'].forEach(id => { 
                 if(document.getElementById(id)) document.getElementById(id).value = t; 
             }); 
+            HB.fissaOggi();
             const oraStr = new Date().toTimeString().substring(0, 5);
             if(document.getElementById('uscitaOra')) document.getElementById('uscitaOra').value = oraStr;
             if(document.getElementById('cadutaOra')) document.getElementById('cadutaOra').value = oraStr;
@@ -2842,7 +2855,29 @@
            barrato nella dashboard HACCP del desktop). Dopo la cancellazione si può registrare di nuovo. */
         const HB = {
             TIPI: { temp: { tipo: 'temperature', data: 'tempData', nome: 'Temperature' }, aree: { tipo: 'aree', data: 'areeData', nome: 'Sanificazione' }, pulizie: { tipo: 'pulizie', data: 'pulizieData', nome: 'Pulizie' } },
-            stato: {}, modifica: {},
+            stato: {}, modifica: {}, giornoAscolto: '', stopAscolto: null,
+            /* 15/12/2026: su tablet e telefono temperature, sanificazioni e pulizie si registrano SOLO per oggi.
+               Le registrazioni saltate dei giorni passati si inseriscono dal gestionale desktop. */
+            fissaOggi() {
+                const oggi = oggiLocale();
+                for (const t in HB.TIPI) {
+                    const i = document.getElementById(HB.TIPI[t].data); if (!i) continue;
+                    i.value = oggi; i.min = oggi; i.max = oggi; i.readOnly = true; i.classList.add('hb-data-fissa');
+                    if (!i.parentNode.querySelector('.hb-solo-oggi')) i.insertAdjacentHTML('afterend', '<div class="hb-solo-oggi">📅 Solo oggi. Una registrazione saltata si inserisce dal gestionale desktop.</div>');
+                }
+                HB.ascolta();
+            },
+            /* Blocco su TUTTI i dispositivi: appena un altro tablet/telefono registra, qui la scheda si blocca da sola */
+            ascolta() {
+                const oggi = oggiLocale();
+                if (HB.giornoAscolto === oggi || typeof fs === 'undefined') return;
+                HB.giornoAscolto = oggi;
+                try { if (HB.stopAscolto) HB.stopAscolto(); } catch (e) { }
+                try {
+                    HB.stopAscolto = fs.collection('haccp_registri').where('data_dichiarata', '==', oggi)
+                        .onSnapshot(() => { for (const t in HB.TIPI) if (!HB.modifica[t]) HB.controlla(t); }, e => console.warn('HACCP ascolto:', e && e.code));
+                } catch (e) { HB.giornoAscolto = ''; }
+            },
             card(t) { return document.querySelector('#ws-' + t + ' .card'); },
             box(t) {
                 const c = HB.card(t); let b = c.querySelector('.haccp-blocco');
@@ -2905,6 +2940,7 @@
                 if (motivo.length < 4) { if (motivo) window.showToast('⚠️ Scrivi un motivo più preciso.'); return; }
                 try {
                     await fs.collection('haccp_registri').doc(r.id).update({ annullata: true, annullata_da: window.activeOp || 'Operatore', annullata_il: new Date().toISOString(), motivo_annullamento: motivo });
+                    await fs.collection('haccp_blocchi').doc(HB.TIPI[t].tipo + '_' + r.d.data_dichiarata).set({ attivo: false, annullata_il: new Date().toISOString(), annullata_da: window.activeOp || 'Operatore' }, { merge: true }).catch(() => { });
                     registraAuditLogTablet('ANNULLAMENTO', 'REPARTO_HACCP', `Annullata registrazione ${HB.TIPI[t].nome} del ${r.d.data_dichiarata} (motivo: ${motivo})`);
                     window.showToast('🗑️ Registrazione annullata: ora puoi registrare di nuovo.');
                     HB.controlla(t);
@@ -2913,7 +2949,31 @@
             /* nuova registrazione, oppure aggiornamento di quella sbloccata (con storico) */
             async salva(t, nuovo) {
                 const r = HB.modifica[t];
-                if (!r) { await fs.collection('haccp_registri').add(nuovo); return; }
+                if (!r) {
+                    const T = HB.TIPI[t], data = nuovo.data_dichiarata;
+                    const bloccoRef = fs.collection('haccp_blocchi').doc(T.tipo + '_' + data);
+                    const nuovoRef = fs.collection('haccp_registri').doc();
+                    const blocco = { attivo: true, tipo: T.tipo, data, registro_id: nuovoRef.id, operatore: nuovo.operatore || '', quando: firebase.firestore.FieldValue.serverTimestamp() };
+                    const giaFatta = (chi) => { const e = new Error(`${T.nome} di oggi già registrate${chi ? ' da ' + chi : ''} su un altro dispositivo.`); e.giaFatta = true; return e; };
+                    const online = !window.PDOffline || PDOffline.connesso();
+                    if (online) {
+                        // 1) registrazioni fatte prima di questo aggiornamento (senza «blocco»): controllo diretto sul server
+                        const q = await fs.collection('haccp_registri').where('data_dichiarata', '==', data).get({ source: 'server' }).catch(() => null);
+                        if (q) { let chi = null; q.forEach(x => { const d = x.data(); if ((d.tipo_registro || d.tipo) === T.tipo && !d.annullata && chi === null) chi = d.operatore || ''; }); if (chi !== null) { HB.controlla(t); throw giaFatta(chi); } }
+                        // 2) registrazione e blocco nello stesso momento: due dispositivi insieme non possono registrare entrambi
+                        try {
+                            await fs.runTransaction(async tx => {
+                                const b = await tx.get(bloccoRef);
+                                if (b.exists && b.data().attivo) throw giaFatta(b.data().operatore);
+                                tx.set(nuovoRef, nuovo); tx.set(bloccoRef, blocco);
+                            });
+                        } catch (e) { if (e && e.giaFatta) HB.controlla(t); throw e; }
+                    } else {
+                        // senza rete: si registra (in coda); il blocco parte con la registrazione
+                        await nuovoRef.set(nuovo); await bloccoRef.set(blocco);
+                    }
+                    return;
+                }
                 const prec = {}; ['temperature', 'note', 'aree', 'pulizie_eseguite', 'operatore', 'firma_base64', 'data_dichiarata'].forEach(k => { if (r.d[k] !== undefined) prec[k] = r.d[k]; });
                 const agg = Object.assign({}, nuovo); delete agg.timestamp_server;
                 agg.modificato_il = firebase.firestore.FieldValue.serverTimestamp();
@@ -2933,6 +2993,10 @@
             const val = (id) => (document.getElementById(id)?.value || '').trim();
             const base = { operatore: op, firma_base64: firmaUrl, timestamp_server: ts };
 
+            if (HB.TIPI[target] && !HB.modifica[target]) {
+                const i = document.getElementById(HB.TIPI[target].data);
+                if (i && i.value !== oggiLocale()) { HB.fissaOggi(); HB.controlla(target); throw new Error('È cambiato il giorno: controlla e firma di nuovo la registrazione di oggi.'); }
+            }
             if (target === 'temp') {
                 const temperature = {};
                 document.querySelectorAll('.dyn-temp-input').forEach(i => { if (i.value !== '') temperature[i.dataset.name] = i.value; });
@@ -3085,7 +3149,8 @@
                 window.closeSignature();
                 window.clearSignature();
             } catch(e) {
-                window.showToast("❌ Errore: " + e.message);
+                if (e && e.giaFatta) { window.closeSignature(); window.clearSignature(); window.showToast("🔒 " + e.message); }
+                else window.showToast("❌ Errore: " + e.message);
             } finally {
                 window._firmaInCorso = false;
                 btn.innerText = "✅ Conferma"; btn.disabled = false;
