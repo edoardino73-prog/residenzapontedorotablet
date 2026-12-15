@@ -10,6 +10,7 @@
     const SERVIZIO = 'https://pontedoro-promemoria.edoardino73.workers.dev';
     const VAPID_PUB = 'BCLV3h-btTC-Abz9QeOvU9Txy8EUETr9u6KcG-edJtIBDLOHcqcXtcxhHZeM0FNzXyNZfEm1nMXB1WGfikebes4';
     const KEY_NO = 'pd_prom_nascondi';
+    try { localStorage.removeItem(KEY_NO); } catch (e) { } // vecchia versione: il ✕ nascondeva il riquadro per 3 giorni
     const p2 = n => String(n).padStart(2, '0');
     const oggi = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
     const supportato = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -76,7 +77,7 @@
             + '<button type="button" id="promSi" style="background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 15px system-ui">Attiva</button>'
             + '<button type="button" id="promNo" aria-label="Non ora" style="background:none;border:0;font-size:20px;color:#64748b">✕</button>';
         grid.prepend(b);
-        document.getElementById('promNo').onclick = () => { try { localStorage.setItem(KEY_NO, String(Date.now())); } catch (e) { } b.remove(); };
+        document.getElementById('promNo').onclick = () => { try { sessionStorage.setItem(KEY_NO, '1'); } catch (e) { } b.remove(); pulsantino(); };
         document.getElementById('promSi').onclick = async () => {
             const p = await Notification.requestPermission();
             if (p !== 'granted') { b.innerHTML = '<span style="flex:1">🔕 Permesso negato. Per attivarle: impostazioni del telefono → App → Ponte D\'Oro → Notifiche.</span>'; return; }
@@ -86,12 +87,22 @@
             setTimeout(() => b.remove(), 6000);
         };
     }
+    /* chiuso il riquadro con ✕: resta un pulsante piccolo in fondo alla Home per attivarli quando si vuole */
+    function pulsantino() {
+        if (document.getElementById('promPiccolo') || document.getElementById('promBanner')) return;
+        const grid = document.getElementById('dashNavGrid'); if (!grid) return;
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'promPiccolo';
+        b.style.cssText = 'grid-column:1/-1;order:99;margin-top:6px;background:#fff;border:2px dashed #93c5fd;border-radius:12px;padding:12px;font:700 15px system-ui,sans-serif;color:#1d4ed8;';
+        b.textContent = '🔔 Attiva i promemoria sul telefono';
+        b.onclick = () => { try { sessionStorage.removeItem(KEY_NO); } catch (e) { } b.remove(); banner(); };
+        grid.appendChild(b);
+    }
     async function avvia() {
         if (!supportato() || !sulTelefono()) return;
         if (Notification.permission === 'granted') { iscrivi(false).catch(e => console.warn('Promemoria:', e)); return; } // aggiorna turni e biglietto
         if (Notification.permission === 'default') {
-            let no = 0; try { no = Number(localStorage.getItem(KEY_NO)) || 0; } catch (e) { }
-            if (Date.now() - no > 3 * 86400e3) banner();
+            let no = false; try { no = sessionStorage.getItem(KEY_NO) === '1'; } catch (e) { }
+            if (no) pulsantino(); else banner();
         }
     }
 
