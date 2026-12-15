@@ -72,14 +72,16 @@
         const grid = document.getElementById('dashNavGrid'); if (!grid) return;
         const b = document.createElement('div');
         b.id = 'promBanner';
-        b.style.cssText = 'grid-column:1/-1;order:0;display:flex;gap:10px;align-items:center;background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px 14px;font:600 15px system-ui,sans-serif;color:#1e3a8a;';
+        b.style.cssText = 'display:flex;gap:10px;align-items:center;background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px 14px;margin:0 0 12px;font:600 15px system-ui,sans-serif;color:#1e3a8a;position:relative;z-index:5;touch-action:manipulation;';
         b.innerHTML = '<span style="font-size:28px">🔔</span><span style="flex:1">Ricevi i promemoria sul telefono: igiene, parametri, HACCP e consegne di fine turno.</span>'
             + '<button type="button" id="promSi" style="background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 15px system-ui">Attiva</button>'
             + '<button type="button" id="promNo" aria-label="Non ora" style="background:none;border:0;font-size:20px;color:#64748b">✕</button>';
-        grid.prepend(b);
+        grid.parentNode.insertBefore(b, grid);
         document.getElementById('promNo').onclick = () => { try { sessionStorage.setItem(KEY_NO, '1'); } catch (e) { } b.remove(); pulsantino(); };
         document.getElementById('promSi').onclick = async () => {
-            const p = await Notification.requestPermission();
+            b.querySelector('#promSi').textContent = '⏳';
+            let p = Notification.permission;
+            try { p = await new Promise(res => { const r = Notification.requestPermission(res); if (r && r.then) r.then(res, () => res(Notification.permission)); }); } catch (e) { p = Notification.permission; }
             if (p !== 'granted') { b.innerHTML = '<span style="flex:1">🔕 Permesso negato. Per attivarle: impostazioni del telefono → App → Ponte D\'Oro → Notifiche.</span>'; return; }
             b.innerHTML = '<span style="flex:1">⏳ Attivazione…</span>';
             const ok = await iscrivi(true).catch(e => { console.warn(e); return false; });
@@ -92,10 +94,10 @@
         if (document.getElementById('promPiccolo') || document.getElementById('promBanner')) return;
         const grid = document.getElementById('dashNavGrid'); if (!grid) return;
         const b = document.createElement('button'); b.type = 'button'; b.id = 'promPiccolo';
-        b.style.cssText = 'grid-column:1/-1;order:99;margin-top:6px;background:#fff;border:2px dashed #93c5fd;border-radius:12px;padding:12px;font:700 15px system-ui,sans-serif;color:#1d4ed8;';
+        b.style.cssText = 'display:block;width:100%;margin:12px 0 0;background:#fff;border:2px dashed #93c5fd;border-radius:12px;padding:12px;font:700 15px system-ui,sans-serif;color:#1d4ed8;position:relative;z-index:5;touch-action:manipulation;';
         b.textContent = '🔔 Attiva i promemoria sul telefono';
         b.onclick = () => { try { sessionStorage.removeItem(KEY_NO); } catch (e) { } b.remove(); banner(); };
-        grid.appendChild(b);
+        grid.parentNode.insertBefore(b, grid.nextSibling);
     }
     async function avvia() {
         if (!supportato() || !sulTelefono()) return;
