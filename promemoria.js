@@ -137,7 +137,8 @@
     function contaParametri() {
         const sel = document.getElementById('paramOspite'); if (!sel) return null;
         const ids = Array.from(sel.options).map(o => o.value).filter(Boolean);
-        const fatti = new Set((window.globalParametri || []).filter(p => p && p.data === oggi()).map(p => String(p.ospite_id)));
+        const vit = p => ['fc', 'spo2', 'tc'].some(k => p[k] && p[k] !== '-') || (p.pa && p.pa !== '-' && p.pa !== '/');
+        const fatti = new Set((window.globalParametri || []).filter(p => p && p.data === oggi() && vit(p)).map(p => String(p.ospite_id)));
         return { totale: ids.length, fatti: ids.filter(id => fatti.has(String(id))).length };
     }
     function controllaParametri() {

@@ -353,6 +353,15 @@
         @media (max-width: 520px) { .ri-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .ri-tile { padding: 9px; } .ri-tile .ri-val { font-size: 22px; } }
         .ri-tile { background: #fff; border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px; cursor: pointer; position: relative; text-align: left; transition: border-color .15s, background .15s; }
         .ri-tile.sel { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+        /* 15/12/2026: parametri a giorni fissi (lun/mer/ven), bloccati dopo la prima rilevazione; la glicemia resta sempre libera */
+        .ri-tile.ri-bloccato { background: #f1f5f9 !important; border-color: #e2e8f0 !important; opacity: .55; box-shadow: none !important; }
+        .ri-tile.ri-bloccato .ri-stato::after { content: '🔒'; }
+        .pv-giro { margin: 6px 0 8px; padding: 8px 12px; border-radius: 10px; font-size: 14px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+        .pv-giro.no { background: #f8fafc; border-color: #e2e8f0; color: #475569; }
+        .pv-blocco { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; background: #ecfdf5; border: 2px solid #10b981; color: #065f46; }
+        .pv-blocco.fuori { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+        .pv-blocco.extra { background: #fff7ed; border-color: #fb923c; color: #9a3412; }
+        .pv-blocco button { margin-top: 8px; background: #fff; border: 2px solid currentColor; color: inherit; border-radius: 10px; padding: 9px 14px; font: 700 15px system-ui, sans-serif; }
         .ri-tile.ok { background: #f0fdf4; border-color: #22c55e; } .ri-tile.at { background: #fffbeb; border-color: #f59e0b; } .ri-tile.ko { background: #fef2f2; border-color: #ef4444; }
         .ri-tile.sel.ok, .ri-tile.sel.at, .ri-tile.sel.ko { box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
         .ri-ico { font-size: 26px; line-height: 1; }
@@ -746,6 +755,8 @@
                     <div class="ri-prog"><span>👥 Tocca l'ospite da misurare · <b id="riParProg">—</b></span><span style="display:flex; gap:8px; align-items:center;"><label style="margin:0; font-size:13px;">📅 Data</label><input type="date" id="paramData" style="width:auto; margin:0;"></span></div>
                     <div class="ri-chips dati-sensibili" id="riParChips"></div>
                     <select id="paramOspite" class="ri-hidden" onchange="aggiornaVistaParametriTablet(); riParRender();" aria-hidden="true" tabindex="-1"><option value="">-- Seleziona Ospite --</option></select>
+                    <div id="pvGiro" class="pv-giro"></div>
+                    <div id="pvBlocco" class="pv-blocco" style="display:none;"></div>
                     <div class="ri-legenda">🟢 nella norma · 🟡 da tenere d'occhio · 🔴 fuori norma — tocca un riquadro e scrivi il valore con la tastiera</div>
                     <div class="ri-lay">
                         <div class="ri-grid" id="riParGrid"></div>
@@ -2538,7 +2549,31 @@
         ];
         let riParSel = 0, riParTesti = {};
         function riParStato(p, v) { if (v === '' || isNaN(v)) return ''; if (v >= p.norma[0] && v <= p.norma[1]) return 'ok'; if (v >= p.att[0] && v <= p.att[1]) return 'at'; return 'ko'; }
-        function riParOggi() { const g = document.getElementById('paramData')?.value || oggiLocale(); const s = new Set(); (globalParametri || []).forEach(p => { if (p && p.data === g) s.add(String(p.ospite_id)); }); return s; }
+        const GIORNI_PAR = [1, 3, 5], NOMI_GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+        const parVitali = p => !!p && (['fc', 'spo2', 'tc'].some(k => p[k] && p[k] !== '-') || (p.pa && p.pa !== '-' && p.pa !== '/'));
+        const parGiorno = iso => { const [a, m, g] = String(iso).split('-').map(Number); return new Date(a, m - 1, g).getDay(); };
+        let riParExtra = null; // { chiave: ospite|data, motivo }
+        /* blocco dei parametri (non della glicemia) per l'ospite e il giorno scelti */
+        function riParBlocco() {
+            const id = document.getElementById('paramOspite').value, data = document.getElementById('paramData')?.value || oggiLocale();
+            if (!id) return null;
+            if (riParExtra && riParExtra.chiave === id + '|' + data) return null;
+            const gia = (globalParametri || []).filter(p => String(p.ospite_id) === String(id) && p.data === data && parVitali(p))
+                .sort((a, b) => String(b.ora || '').localeCompare(String(a.ora || '')));
+            if (gia.length) return { tipo: 'gia', r: gia[0], n: gia.length };
+            if (!GIORNI_PAR.includes(parGiorno(data))) return { tipo: 'fuori' };
+            return null;
+        }
+        const riParVitale = i => RI_PAR[i] && RI_PAR[i].id !== 'paramHGT';
+        const riParIdxHgt = () => RI_PAR.findIndex(p => p.id === 'paramHGT');
+        window.riParSblocca = () => {
+            const id = document.getElementById('paramOspite').value, data = document.getElementById('paramData')?.value || oggiLocale();
+            const motivo = (prompt('Motivo della registrazione extra (obbligatorio):\nes. «controllo per febbre», «richiesta del medico», «dopo caduta»') || '').trim();
+            if (motivo.length < 4) { if (motivo) window.showToast('⚠️ Scrivi un motivo un po\' più preciso.'); return; }
+            riParExtra = { chiave: id + '|' + data, motivo }; riParSel = 0; riParRender();
+        };
+        window.riParAnnullaExtra = () => { riParExtra = null; riParRender(); };
+        function riParOggi() { const g = document.getElementById('paramData')?.value || oggiLocale(); const s = new Set(); (globalParametri || []).forEach(p => { if (p && p.data === g && parVitali(p)) s.add(String(p.ospite_id)); }); return s; }
         function riParUltimo(ospId) {
             const L = (globalParametri || []).filter(p => String(p.ospite_id) === String(ospId)).sort((a, b) => ((b.data || '') + (b.ora || '')).localeCompare((a.data || '') + (a.ora || '')));
             const u = {}; for (const r of L) { const pa = String(r.pa || '').split('/');
@@ -2553,10 +2588,25 @@
             chips.innerHTML = presenti.map(o => { const f = misurati.has(String(o.id)); return `<button type="button" class="ri-chip${f ? ' fatto' : ''}${String(o.id) === ospSel ? ' sel' : ''}" data-id="${esc(o.id)}">${f ? '✅ ' : '👤 '}${esc(o.nome)}</button>`; }).join('') || '<span class="ri-info">Nessun ospite presente.</span>';
             const pr = document.getElementById('riParProg'); if (pr) pr.textContent = `${presenti.filter(o => misurati.has(String(o.id))).length} di ${presenti.length} misurati oggi`;
             const ult = ospSel ? riParUltimo(ospSel) : {};
+            const dataP = document.getElementById('paramData')?.value || oggiLocale(), dg = parGiorno(dataP), previsto = GIORNI_PAR.includes(dg);
+            const giro = document.getElementById('pvGiro');
+            if (giro) {
+                if (previsto) { const n = presenti.filter(o => misurati.has(String(o.id))).length; giro.className = 'pv-giro'; giro.innerHTML = `📅 <b>${NOMI_GG[dg]}: giorno dei parametri vitali</b> (lun · mer · ven) · ${n} di ${presenti.length} fatti`; }
+                else { let pr = new Date(...dataP.split('-').map((x, k) => k === 1 ? x - 1 : +x)); do { pr.setDate(pr.getDate() + 1); } while (!GIORNI_PAR.includes(pr.getDay())); giro.className = 'pv-giro no'; giro.innerHTML = `📅 ${NOMI_GG[dg]} non è un giorno dei parametri (lun · mer · ven) · prossimo: <b>${NOMI_GG[pr.getDay()]} ${pr.toLocaleDateString('it-IT')}</b>. La glicemia si registra sempre.`; }
+            }
+            const blocco = riParBlocco(), box = document.getElementById('pvBlocco');
+            if (blocco && riParVitale(riParSel)) riParSel = riParIdxHgt();
+            if (box) {
+                if (riParExtra && ospSel && riParExtra.chiave === ospSel + '|' + dataP) { box.className = 'pv-blocco extra'; box.style.display = ''; box.innerHTML = `✏️ <b>Registrazione extra</b> (motivo: ${esc(riParExtra.motivo)}). Scrivi i valori e firma.<br><button type="button" onclick="riParAnnullaExtra()">✖ Annulla</button>`; }
+                else if (blocco && blocco.tipo === 'gia') { box.className = 'pv-blocco'; box.style.display = ''; box.innerHTML = `🔒 <b>Parametri ${dataP === oggiLocale() ? 'di oggi' : 'del ' + dataP.split('-').reverse().join('/')} già registrati</b> alle ${esc(blocco.r.ora || '-')} da ${esc(blocco.r.firma || '-')}: PA ${esc(blocco.r.pa)} · FC ${esc(blocco.r.fc)} · SpO2 ${esc(blocco.r.spo2)} · TC ${esc(blocco.r.tc)}. La glicemia si può registrare lo stesso.<br><button type="button" onclick="riParSblocca()">🔓 Sblocca per registrazione extra</button>`; }
+                else if (blocco) { box.className = 'pv-blocco fuori'; box.style.display = ''; box.innerHTML = `📅 ${dataP === oggiLocale() ? 'Oggi i parametri non sono previsti' : 'Il ' + dataP.split('-').reverse().join('/') + ' i parametri non sono previsti'}. La glicemia si può registrare lo stesso.<br><button type="button" onclick="riParSblocca()">🔓 Sblocca per registrazione extra</button>`; }
+                else box.style.display = 'none';
+            }
             grid.innerHTML = RI_PAR.map((p, i) => {
                 const inp = document.getElementById(p.id), t = riParTesti[p.id] != null ? riParTesti[p.id] : riFmt(inp.value);
                 const st = riParStato(p, riNum(inp.value));
-                return `<div class="ri-tile ${st}${i === riParSel ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0"><span class="ri-stato">${st === 'ok' ? '🟢' : st === 'at' ? '🟡' : st === 'ko' ? '🔴' : ''}</span>
+                const bl = blocco && riParVitale(i) ? ' ri-bloccato' : '';
+                return `<div class="ri-tile ${st}${bl}${i === riParSel ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0"><span class="ri-stato">${st === 'ok' ? '🟢' : st === 'at' ? '🟡' : st === 'ko' ? '🔴' : ''}</span>
                     <div class="ri-ico">${p.ico}</div><div class="ri-nome">${p.nome}</div><div class="ri-val">${t ? esc(t) : '—'} <small>${p.u}</small></div>
                     <div class="ri-info">Norma ${riFmt(p.norma[0])}–${riFmt(p.norma[1])}${ult[p.id] ? `<br>Ultima: ${esc(riFmt(ult[p.id]))}` : ''}</div></div>`;
             }).join('');
@@ -2571,19 +2621,22 @@
                 const p = RI_PAR[riParSel], inp = document.getElementById(p.id);
                 if (c === 'ok') { riParSel = (riParSel + 1) % RI_PAR.length; return riParRender(); }
                 if (!document.getElementById('paramOspite').value) { window.showToast('👆 Tocca prima il nome dell\'ospite'); return; }
+                if (riParVitale(riParSel) && riParBlocco()) { window.showToast('🔒 Parametri bloccati: usa «Sblocca per registrazione extra». La glicemia è libera.'); return; }
                 if (c === ',' && !p.virgola) return;
                 const t = riScrivi(riParTesti[p.id] != null ? riParTesti[p.id] : riFmt(inp.value), c, p.cifre + (p.virgola ? 1 : 0));
                 riParTesti[p.id] = t; const n = riNum(t); inp.value = (t === '' || isNaN(n)) ? '' : String(n);
                 riParRender();
             } });
-            document.getElementById('riParGrid').onclick = e => { const t = e.target.closest('.ri-tile'); if (t) { riParSel = +t.dataset.i; riParRender(); } };
+            document.getElementById('riParGrid').onclick = e => { const t = e.target.closest('.ri-tile'); if (!t) return;
+                if (riParVitale(+t.dataset.i) && riParBlocco()) { window.showToast('🔒 Parametri bloccati: usa «Sblocca per registrazione extra». La glicemia è libera.'); return; }
+                riParSel = +t.dataset.i; riParRender(); };
             document.getElementById('riParChips').onclick = e => { const b = e.target.closest('.ri-chip'); if (!b) return;
-                const sel = document.getElementById('paramOspite'); if (sel.value !== b.dataset.id) { RI_PAR.forEach(p => document.getElementById(p.id).value = ''); riParTesti = {}; riParSel = 0; }
+                const sel = document.getElementById('paramOspite'); if (sel.value !== b.dataset.id) { RI_PAR.forEach(p => document.getElementById(p.id).value = ''); riParTesti = {}; riParSel = 0; riParExtra = null; }
                 sel.value = b.dataset.id; aggiornaVistaParametriTablet(); riParRender(); };
             document.getElementById('paramData')?.addEventListener('change', () => riParRender());
         }
         window.riParDopoSalvataggio = function (ospId) {
-            riParTesti = {}; riParSel = 0;
+            riParTesti = {}; riParSel = 0; riParExtra = null;
             const misurati = riParOggi(); misurati.add(String(ospId));
             const presenti = (window.globalOspiti || []).filter(o => o && o.nome && !o.fine_servizio).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
             const prox = presenti.find(o => !misurati.has(String(o.id)));
@@ -2665,6 +2718,7 @@
                     return window.showToast("⚠️ Inserisci almeno un parametro vitale!");
                 }
                 if (hgt && (!(parseInt(hgt, 10) >= 20) || parseInt(hgt, 10) > 600)) return window.showToast("⚠️ Glicemia non plausibile (20-600 mg/dl).");
+                if ((paMax || paMin || fc || spo2 || tc) && riParBlocco()) { ['paramPA_max', 'paramPA_min', 'paramFC', 'paramSpO2', 'paramTC'].forEach(i => document.getElementById(i).value = ''); riParTesti = {}; riParRender(); return window.showToast("🔒 Parametri bloccati per oggi: usa «Sblocca per registrazione extra»."); }
                 if ((paMax && !paMin) || (!paMax && paMin)) return window.showToast("⚠️ Inserisci sia la massima sia la minima della pressione!");
                 if (paMax && paMin && parseInt(paMax) <= parseInt(paMin)) return window.showToast("⚠️ La pressione massima deve essere maggiore della minima!");
                 if (spo2 && (parseFloat(spo2) < 50 || parseFloat(spo2) > 100)) return window.showToast("⚠️ Saturazione non plausibile (50-100%).");
@@ -3123,9 +3177,10 @@
                         ospite_id: ospiteId, ospite_nome: ospiteNome,
                         data: val('paramData'), ora: oraP, firma: window.activeOp || "Operatore",
                         pa: (paMax || paMin) ? `${paMax}/${paMin}` : "-", fc: val('paramFC') || '-',
-                        spo2: val('paramSpO2') || '-', tc: val('paramTC') || '-', firma_url: firmaUrl
+                        spo2: val('paramSpO2') || '-', tc: val('paramTC') || '-', firma_url: firmaUrl,
+                        ...(riParExtra && riParExtra.chiave === ospiteId + '|' + val('paramData') ? { extra: true, motivo_extra: riParExtra.motivo } : {})
                     });
-                    if (!soloGlicemia) registraAuditLogTablet("INSERIMENTO", "PARAMETRI_VITALI", `Parametri per ${ospiteNome}`, ospiteId, ospiteNome);
+                    if (!soloGlicemia) registraAuditLogTablet("INSERIMENTO", "PARAMETRI_VITALI", `Parametri per ${ospiteNome}` + (riParExtra && riParExtra.chiave === ospiteId + '|' + val('paramData') ? ` · EXTRA, motivo: ${riParExtra.motivo}` : ''), ospiteId, ospiteNome);
                     if (!soloGlicemia) setTimeout(() => { try { window.PDProm && PDProm.controllaParametri(); } catch (e) { } }, 2500);
                     window.showToast(soloGlicemia ? "💧 Glicemia registrata." : "📈 Parametri registrati!" + (isFinite(hgt) ? " 💧 Glicemia nel registro." : ""));
                     ['paramPA_max', 'paramPA_min', 'paramFC', 'paramSpO2', 'paramTC', 'paramHGT'].forEach(id => document.getElementById(id).value = '');
