@@ -1723,6 +1723,7 @@
             tempoInattivitaTablet = 0;
             shieldTimerTablet = 0;
             registraAuditLogTablet("ACCESSO", "AUTENTICAZIONE", `Login tablet sbloccato con successo`);
+            try { window.PDProm && PDProm.dopoAccesso(); } catch (e) { }
             window.onload();
         }
 
@@ -2021,6 +2022,7 @@
                 };
                 await rtdb.ref(`gestionale_db/consegne/${idCons}`).set(sanitizeForRTDB(rec));
                 registraAuditLogTablet("INSERIMENTO", "CONSEGNE", `Consegne turno ${turno}`);
+                try { window.PDProm && PDProm.fatto('consegne'); } catch (e) { }
                 window.showToast("✅ Consegne salvate regolarmente!");
                 document.getElementById('consTesto').value = '';
                 fotoInput.value = '';
@@ -2204,6 +2206,7 @@
             try {
                 await rtdb.ref('gestionale_db/consegne_argomento').update(sanitizeForRTDB(updates));
                 registraAuditLogTablet("INSERIMENTO", "CONSEGNE OSS", `${t.label.replace(/^\S+\s/, '')}: ${caState.opt} per ${ospiti.length} ospiti (${ospiti.map(o => o.nome).join(', ')}) - ${data} ${ora}`);
+                if (t.id === 'igiene') try { window.PDProm && PDProm.fatto('igiene'); } catch (e) { }
                 window.showToast(`✅ Registrato per ${ospiti.length} ${ospiti.length === 1 ? 'ospite' : 'ospiti'}`);
                 caState.sel = new Set(); caState.opt = ''; caState.voci = new Set();
                 document.getElementById('caNota').value = '';
@@ -2903,6 +2906,7 @@
                     if (((document.getElementById(T.data) || {}).value || oggiLocale()) !== data || HB.modifica[t]) return;
                     if (!docs.length) return;
                     const r = docs[0]; HB.stato[t] = r;
+                    if (data === oggiLocale()) try { window.PDProm && PDProm.fatto(T.tipo); } catch (e) { }
                     const mod = (r.d.modifiche || []).length;
                     b.className = 'haccp-blocco'; b.style.display = '';
                     b.innerHTML = `🔒 <b>${T.nome} del ${esc(data.split('-').reverse().join('/'))} già registrate</b> da ${esc(r.d.operatore || '—')}${HB.ora(r.d.timestamp_server) ? ' alle ' + HB.ora(r.d.timestamp_server) : ''}${mod ? ` (modificata ${mod} ${mod === 1 ? 'volta' : 'volte'})` : ''}.
@@ -3122,6 +3126,7 @@
                         spo2: val('paramSpO2') || '-', tc: val('paramTC') || '-', firma_url: firmaUrl
                     });
                     if (!soloGlicemia) registraAuditLogTablet("INSERIMENTO", "PARAMETRI_VITALI", `Parametri per ${ospiteNome}`, ospiteId, ospiteNome);
+                    if (!soloGlicemia) setTimeout(() => { try { window.PDProm && PDProm.controllaParametri(); } catch (e) { } }, 2500);
                     window.showToast(soloGlicemia ? "💧 Glicemia registrata." : "📈 Parametri registrati!" + (isFinite(hgt) ? " 💧 Glicemia nel registro." : ""));
                     ['paramPA_max', 'paramPA_min', 'paramFC', 'paramSpO2', 'paramTC', 'paramHGT'].forEach(id => document.getElementById(id).value = '');
                     riParDopoSalvataggio(ospiteId);
@@ -3164,5 +3169,7 @@
         })();
     </script>
 <script src="colore_ospiti.js"></script>
+<script src="turni_core.js"></script>
+<script src="promemoria.js"></script>
 </body>
 </html>
