@@ -239,10 +239,17 @@
         }
         return v;
     }
+    function campiOrario(v, base, out) {
+        if (v && typeof v === 'object') {
+            if (v['.sv'] === 'timestamp' && Object.keys(v).length === 1) out.push(base);
+            else Object.keys(v).forEach(k => campiOrario(v[k], base ? base + '/' + k : k, out));
+        }
+        return out;
+    }
     function inCoda(op, ref, v, cbFine) {
         const p = percorso(ref);
         const val = op === 'remove' ? null : fissaOrari(copia(v === undefined ? null : v));
-        accodaR({ op, p, v: val, t: Date.now(), prove: 0 });
+        accodaR({ op, p, v: val, t: Date.now(), prove: 0, sv: op === 'remove' ? [] : campiOrario(v, '', []) });
         if (op === 'update' && val) Object.keys(val).forEach(k => rifletti('set', (p === '/' ? '' : p) + '/' + k.replace(/^\/+/, ''), val[k]));
         else rifletti(op, p, val);
         if (typeof cbFine === 'function') setTimeout(() => { try { cbFine(null); } catch (e) { } }, 0);
@@ -278,6 +285,37 @@
 
     /* ---------------- Invio della coda quando torna la rete ---------------- */
     let svuotando = false, ultimoErrore = '';
+    // Firebase invia per conto suo anche la scrittura fatta senza rete; per i registri che si possono solo
+    // aggiungere (audit, archivio) il secondo invio dalla coda viene rifiutato perché il dato esiste già.
+    // In quel caso, se sul server c'è esattamente quanto era in coda, la registrazione è arrivata: la tolgo.
+    function normale(v) {
+        if (v === null || v === undefined) return null;
+        if (typeof v !== 'object') return v;
+        const o = {};
+        Object.keys(v).sort().forEach(k => { const n = normale(v[k]); if (n !== null) o[k] = n; });
+        return Object.keys(o).length ? o : null;
+    }
+    function senzaOrari(v, campi) {
+        if (!campi || !campi.length || !v || typeof v !== 'object') return v;
+        const o = copia(v);
+        campi.forEach(c => { const parti = c.split('/'); let x = o; for (let i = 0; i < parti.length - 1 && x; i++) x = x[parti[i]]; if (x && typeof x === 'object') delete x[parti[parti.length - 1]]; });
+        return o;
+    }
+    async function giaArrivata(x) {
+        if (x.op === 'file') return false;
+        const base = x.p === '/' ? '' : x.p.slice(1);
+        const leggi = async (rel) => { const r = firebase.database().ref(rel || undefined); return (await orig.once.call(r, 'value')).val(); };
+        const uguale = (a, b, campi) => JSON.stringify(normale(senzaOrari(a, campi))) === JSON.stringify(normale(senzaOrari(b, campi)));
+        if (x.op === 'remove') return (await leggi(base)) === null;
+        if (x.op === 'set') return uguale(await leggi(base), x.v, x.sv);
+        for (const k of Object.keys(x.v || {})) {
+            const rel = (base ? base + '/' : '') + k.replace(/^\/+/, '');
+            const campi = (x.sv || []).filter(c => c === k || c.startsWith(k + '/')).map(c => c.slice(k.length + 1)).filter(Boolean);
+            if ((x.sv || []).includes(k)) { if ((await leggi(rel)) === null) return false; continue; }
+            if (!uguale(await leggi(rel), x.v[k], campi)) return false;
+        }
+        return true;
+    }
     async function svuotaCoda() {
         if (svuotando || senzaRete()) return;
         try { if (firebase.auth && !firebase.auth().currentUser) { aggiornaEtichetta(); return; } } catch (e) { }
@@ -296,6 +334,10 @@
                     }
                     await togliDaCoda(x.n);
                 } catch (e) {
+                    if (/permission/i.test(String((e && (e.code || e.message)) || e))) {
+                        let ok = false; try { ok = await giaArrivata(x); } catch (e2) { }
+                        if (ok) { await togliDaCoda(x.n); continue; }
+                    }
                     x.prove = (x.prove || 0) + 1; x.errore = String((e && (e.code || e.message)) || e).slice(0, 200);
                     ultimoErrore = x.errore; await aggiornaInCoda(x);
                     console.warn('Coda offline: invio non riuscito', x.p, x.errore);
